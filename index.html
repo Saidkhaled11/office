@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v78*/
+/*BUILD=v79*/
 (function(){try{
-  var B='v78';
+  var B='v79';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -261,6 +261,17 @@ html, body { background: #efe6d8 !important; color: #2f261d !important; }
 #msgs .empty { margin: auto; text-align: center; color: #6d5a45 !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.7; padding: 10px 6px; }
 #chat { padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important; }
 #chat .sendrow { padding-bottom: 2px; }
+
+/* landing: photo hero + readable cream card */
+#intro {
+  background-image: linear-gradient(180deg, #efe6d8e0 0%, #efe6d8b8 38%, #efe6d8f2 100%), url('https://office-server.zaix1234569-ab3.workers.dev/api/scene/top') !important;
+  background-size: cover !important; background-position: center 35% !important; background-color: #efe6d8 !important;
+}
+#intro .card { background: #fffcf6 !important; box-shadow: inset 0 0 0 1px #e2d5c2, 0 18px 40px #6d5a4533 !important; border-radius: 22px !important; padding: 18px !important; }
+#intro h2 { color: #2f261d !important; font-size: 17.5px !important; font-weight: 800 !important; }
+#intro p { color: #4a3c2d !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.7 !important; }
+#intro .btn { background: #a86f3f !important; color: #fff8ee !important; font-weight: 700 !important; font-size: 15.5px !important; min-height: 46px !important; border-radius: 14px !important; }
+#stage { display: none !important; }
 </style>
 </head>
 <body>
@@ -716,6 +727,11 @@ function overview() {
 }
 
 function focusRoom(room) {
+  if (room && room.id && openScene(room.id)) return;
+  openTop();
+  return;
+}
+function focusRoomLegacy(room) {
   const index = ROOMS.indexOf(room);
   rooms.forEach((r) => { const on = r.room === room; r.group.visible = on; r.label.visible = on; });
   const pos = posFor(index);
