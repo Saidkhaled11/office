@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v86*/
+/*BUILD=v87*/
 (function(){try{
-  var B='v86';
+  var B='v87';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -1868,7 +1868,7 @@ let joyId = null;
 const R = 40;
 joy.addEventListener('pointerdown', (e) => {
   joyId = e.pointerId;
-  joy.setPointerCapture(e.pointerId);
+  try { joy.setPointerCapture(e.pointerId); } catch (err) {}
   moveKnob(e);
 });
 joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) moveKnob(e); });
