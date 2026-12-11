@@ -71,6 +71,17 @@
     #intro p { font-size: 12.5px; line-height: 1.55; margin-bottom: 10px; }
   }
 
+  #scene { position: fixed; inset: 0; z-index: 6; background: #0b1524; }
+  #scene[hidden] { display: none; }
+  #scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #scene .stop { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #scene .stop button { border: 0; border-radius: 999px; background: #0f1c2ee6; color: #dce9fb; font-family: inherit; font-size: 12.5px; padding: 8px 12px; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .4); cursor: pointer; }
+  #scene .stop .ttl { background: #0f1c2ecc; color: #eaf3ff; border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+  #scenePills { position: absolute; inset: 0; pointer-events: none; }
+  .spill { position: absolute; transform: translate(50%, -100%); background: #0f1c2ee6; color: #eaf3ff; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .55); pointer-events: auto; cursor: pointer; white-space: nowrap; }
+  .spill i { font-style: normal; color: #6fc0ff; font-size: 11px; font-weight: 400; margin-inline-start: 5px; }
+  #sceneBar { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); right: 12px; left: 12px; display: flex; gap: 8px; }
+  #sceneBar .btn { flex: 1 1 0; }
   #sheet {
     position: fixed; left: 10px; right: 10px; margin-inline: auto;
     width: auto; max-width: 560px; box-sizing: border-box;
@@ -175,6 +186,13 @@
     <p>محمود، عبد الله، حسام، خالد على الحسابات، وسلمى على الواجبات. ادخلي الشركة واتحركي بين الغرف بإيدك.</p>
     <button class="btn" id="enter">ادخلي الشركة</button>
   </div>
+</div>
+
+<div id="scene" hidden>
+  <img id="sceneImg" alt="">
+  <div id="scenePills"></div>
+  <div class="stop"><span class="ttl" id="sceneTitle">الغرفة</span><button id="sceneBack">رجوع للمكتب</button></div>
+  <div id="sceneBar"><button class="btn" id="sceneWork">شغل الغرفة</button><button class="btn ghost" id="sceneChat">كلّمه</button></div>
 </div>
 
 <div id="sheet" aria-live="polite"></div>
@@ -1172,6 +1190,35 @@ addBtn.addEventListener('click', () => {
 });
 setInterval(() => { if (chatWith) serverPull(chatWith); }, 18000);
 
+/* ---------- مشاهد الغرف الواقعية ---------- */
+const SCENES = {
+  design: {
+    title: 'غرفة التصميم',
+    src: `${API}/api/scene/design`,
+    people: [{ name: 'محمود', role: 'تصميم', x: 31, y: 33 }],
+  },
+};
+let sceneRoom = null;
+const sceneEl = document.getElementById('scene');
+function openScene(id) {
+  const sc = SCENES[id];
+  if (!sc) return false;
+  sceneRoom = ROOMS.find((r) => r.id === id) || null;
+  document.getElementById('sceneImg').src = sc.src;
+  document.getElementById('sceneTitle').textContent = sc.title;
+  document.getElementById('scenePills').innerHTML = sc.people.map((p) => `<div class="spill" data-name="${p.name}" style="right:${100 - p.x}%;top:${p.y}%">${p.name}<i>${p.role}</i></div>`).join('');
+  document.getElementById('scenePills').querySelectorAll('.spill').forEach((el) => el.addEventListener('click', () => {
+    const person = PEOPLE.find((x) => x.name === el.dataset.name);
+    if (person) openChat(person);
+  }));
+  sceneEl.hidden = false;
+  return true;
+}
+function closeScene() { sceneEl.hidden = true; }
+document.getElementById('sceneBack').addEventListener('click', () => { closeScene(); overview(); markBar(roomsBar.querySelector('[data-overview]')); });
+document.getElementById('sceneWork').addEventListener('click', () => { const r = sceneRoom; closeScene(); if (r) focusRoom(r); });
+document.getElementById('sceneChat').addEventListener('click', () => { const sc = sceneRoom && SCENES[sceneRoom.id]; const p = sc && PEOPLE.find((x) => x.name === sc.people[0].name); if (p) { closeScene(); openChat(p); } });
+
 /* ---------- شريط الغرف ---------- */
 const roomsBar = document.getElementById('rooms');
 function buildBar() {
@@ -1181,7 +1228,7 @@ function buildBar() {
     const room = ROOMS.find((r) => r.id === b.dataset.room);
     if (!room) return;
     markBar(b);
-    focusRoom(room);
+    if (!openScene(room.id)) focusRoom(room);
   }));
 }
 function markBar(btn) {
