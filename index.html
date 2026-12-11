@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v82*/
+/*BUILD=v83*/
 (function(){try{
-  var B='v82';
+  var B='v83';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -283,6 +283,39 @@ body:has(#intro:not(.hide)) .msgbtn, body:has(#intro:not(.hide)) #addbtn { displ
 #sceneStage { background: #efe6d8 !important; }
 #sceneImg { background: #efe6d8 !important; }
 #top { background: #efe6d8 !important; }
+
+#walkBtn {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(104px + env(safe-area-inset-bottom));
+  background: #a86f3f !important; color: #fff8ee !important;
+  border: 0; border-radius: 16px; padding: 12px 22px;
+  font: 700 15px 'Cairo', system-ui, sans-serif;
+  box-shadow: 0 10px 22px #a86f3f55; z-index: 7;
+}
+#walk { position: fixed; inset: 0; z-index: 9; background: #efe6d8; }
+#walkCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#walkBack {
+  position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 14px;
+  background: #fffcf6; color: #2f261d; border: 0; border-radius: 999px;
+  padding: 9px 16px; font: 700 13px 'Cairo', system-ui, sans-serif;
+  box-shadow: 0 6px 16px #6d5a4529, inset 0 0 0 1px #e2d5c2;
+}
+#walkHint {
+  position: absolute; top: calc(58px + env(safe-area-inset-top)); right: 14px; left: 14px;
+  text-align: center; font: 600 12px 'Cairo', system-ui, sans-serif; color: #5b4a38;
+  background: #fffcf6dd; border-radius: 14px; padding: 7px 12px; line-height: 1.6;
+  box-shadow: inset 0 0 0 1px #e9dcc9; pointer-events: none;
+}
+#joy {
+  position: absolute; left: 18px; bottom: calc(26px + env(safe-area-inset-bottom));
+  width: 116px; height: 116px; border-radius: 50%;
+  background: #fffcf6bb; box-shadow: inset 0 0 0 2px #e2d5c2, 0 10px 24px #6d5a4529;
+  touch-action: none;
+}
+#joy i {
+  position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
+  border-radius: 50%; background: #a86f3f; box-shadow: 0 6px 14px #a86f3f66, inset 0 1px 0 #c98f5f;
+}
 </style>
 </head>
 <body>
@@ -323,6 +356,14 @@ body:has(#intro:not(.hide)) .msgbtn, body:has(#intro:not(.hide)) #addbtn { displ
   <div id="topPills"></div>
   <div class="sign big" id="topSign"><b>الشغل</b><i>مكتب افتراضي</i></div>
   <div class="stop"><span class="ttl">المكتب من فوق</span><button id="topBack">رجوع</button></div>
+  <button id="walkBtn">انزلي للشركة</button>
+</div>
+
+<div id="walk" hidden>
+  <canvas id="walkCanvas"></canvas>
+  <button id="walkBack">رجوع</button>
+  <div id="walkHint">اسحبي بإيدك عشان تبصي حواليك، والزرار اللي تحت شمال بيمشيكي. قرّبي صوابعك للزوم.</div>
+  <div id="joy" aria-label="حركة"><i></i></div>
 </div>
 
 <div id="sheet" aria-live="polite"></div>
@@ -1483,6 +1524,8 @@ document.getElementById('sceneChat').addEventListener('click', () => {
 
 /* ---------- المكتب من فوق ---------- */
 const topEl = document.getElementById('top');
+window.__openScene = (id) => openScene(id);
+window.__openTop = () => openTop();
 function openTop() {
   document.getElementById('topImg').src = SCENE_URL('top');
   document.getElementById('topPills').innerHTML = TOP_ROOMS.map((r) => `<div class="rpill" data-room="${r.id}" style="right:${100 - r.x}%;top:${r.y}%">${r.name}</div>`).join('');
@@ -1565,6 +1608,317 @@ applyCamera();
 frame();
 load();
 setInterval(load, 20000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const layer = document.getElementById('walk');
+const cv = document.getElementById('walkCanvas');
+const joy = document.getElementById('joy');
+const knob = joy.querySelector('i');
+const backBtn = document.getElementById('walkBack');
+
+const DOORS = [
+  { id: 'design', side: 1, z: -9, name: 'التصميم' },
+  { id: 'video', side: 1, z: 0, name: 'الفيديو' },
+  { id: 'code', side: 1, z: 9, name: 'البرمجة' },
+  { id: 'money', side: -1, z: -9, name: 'الحسابات' },
+  { id: 'homework', side: -1, z: 0, name: 'الواجبات' },
+  { id: 'accounting', side: -1, z: 9, name: 'المحاسبة' },
+];
+
+let renderer = null;
+let scene = null;
+let camera = null;
+let clock = null;
+let yaw = Math.PI;
+let pitch = -0.02;
+let fov = 56;
+let running = false;
+let last = 0;
+const vel = { x: 0, z: 0 };
+const stick = { x: 0, y: 0 };
+const pos = { x: 0, z: 12.5 };
+let entered = false;
+
+function plate(text) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 168;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffaf2'; g.fillRect(0, 0, 512, 168);
+  g.strokeStyle = '#c9b291'; g.lineWidth = 9; g.strokeRect(5, 5, 502, 158);
+  g.fillStyle = '#3a2f26';
+  g.font = 'bold 76px Cairo, system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 88);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function box(w, h, d, color, x, y, z, rough) {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color, roughness: rough === undefined ? 0.85 : rough })
+  );
+  m.position.set(x, y, z);
+  return m;
+}
+
+function build() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xefe6d8);
+  scene.fog = new THREE.Fog(0xefe6d8, 16, 34);
+
+  camera = new THREE.PerspectiveCamera(fov, cv.clientWidth / cv.clientHeight, 0.1, 120);
+  camera.position.set(pos.x, 1.62, pos.z);
+
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xc9b291, 1.05));
+  const sun = new THREE.DirectionalLight(0xfff1d8, 0.85);
+  sun.position.set(6, 10, 4);
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xf7e6cc, 0.35);
+  fill.position.set(-6, 6, -6);
+  scene.add(fill);
+
+  // floor: warm wood corridor
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 34),
+    new THREE.MeshStandardMaterial({ color: 0xd9c3a1, roughness: 0.92 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  const runner = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 32),
+    new THREE.MeshStandardMaterial({ color: 0xb98b5e, roughness: 0.9 })
+  );
+  runner.rotation.x = -Math.PI / 2;
+  runner.position.y = 0.01;
+  scene.add(runner);
+
+  // walls
+  for (const side of [-1, 1]) {
+    scene.add(box(0.24, 3.2, 34, 0xf3e7d4, side * 3.2, 1.6, 0));
+    scene.add(box(0.3, 0.9, 34, 0xb98b5e, side * 3.06, 0.45, 0));
+  }
+  scene.add(box(6.4, 3.2, 0.24, 0xf3e7d4, 0, 1.6, -16.9));
+  scene.add(box(6.4, 3.2, 0.24, 0xf3e7d4, 0, 1.6, 16.9));
+
+  // entrance plaque over the far wall
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.4, 0.8),
+    new THREE.MeshBasicMaterial({ map: plate('الشغل'), transparent: true })
+  );
+  sign.position.set(0, 2.35, -16.7);
+  scene.add(sign);
+
+  for (const d of DOORS) {
+    const x = d.side * 3.06;
+    // door recess
+    scene.add(box(0.1, 2.4, 2.2, 0xe7d8bf, x - d.side * 0.02, 1.2, d.z));
+    // name plate beside the door
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.7, 0.56),
+      new THREE.MeshBasicMaterial({ map: plate(d.name), transparent: true })
+    );
+    p.position.set(x - d.side * 0.14, 2.1, d.z);
+    p.rotation.y = d.side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    scene.add(p);
+    // a desk and a chair just inside, for depth
+    const dx = d.side * 4.4;
+    scene.add(box(1.5, 0.08, 0.9, 0xfbf6ee, dx, 0.74, d.z));
+    scene.add(box(0.12, 0.72, 0.12, 0xb99f7d, dx - 0.6, 0.36, d.z - 0.35));
+    scene.add(box(0.12, 0.72, 0.12, 0xb99f7d, dx + 0.6, 0.36, d.z - 0.35));
+    scene.add(box(0.12, 0.72, 0.12, 0xb99f7d, dx - 0.6, 0.36, d.z + 0.35));
+    scene.add(box(0.12, 0.72, 0.12, 0xb99f7d, dx + 0.6, 0.36, d.z + 0.35));
+    scene.add(box(0.5, 0.06, 0.5, 0xa86f3f, dx, 0.46, d.z + 1.15));
+    scene.add(box(0.5, 0.5, 0.06, 0xa86f3f, dx, 0.72, d.z + 1.38));
+    // plant
+    scene.add(box(0.34, 0.34, 0.34, 0xa8744f, dx + d.side * 0.5, 0.17, d.z - 1.3));
+    const leaf = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6f9c7f, roughness: 0.9 })
+    );
+    leaf.position.set(dx + d.side * 0.5, 0.58, d.z - 1.3);
+    scene.add(leaf);
+  }
+
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  resize();
+}
+
+function resize() {
+  if (!renderer || !camera) return;
+  const w = cv.clientWidth || window.innerWidth;
+  const h = cv.clientHeight || window.innerHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+function step(now) {
+  if (!running) return;
+  const dt = Math.min((now - last) / 1000 || 0, 0.05);
+  last = now;
+
+  // joystick drives walking, in the direction the camera looks
+  const speed = 3.1;
+  const fwd = stick.y; // -1 forward .. +1 back
+  const str = stick.x;
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const tx = (-sin * fwd + cos * str) * speed;
+  const tz = (-cos * fwd - sin * str) * speed;
+  vel.x += (tx - vel.x) * Math.min(1, dt * 9);
+  vel.z += (tz - vel.z) * Math.min(1, dt * 9);
+
+  pos.x += vel.x * dt;
+  pos.z += vel.z * dt;
+  pos.x = Math.max(-2.55, Math.min(2.55, pos.x));
+  pos.z = Math.max(-15.6, Math.min(15.6, pos.z));
+
+  camera.position.set(pos.x, 1.62, pos.z);
+  camera.rotation.set(0, 0, 0);
+  camera.rotateY(yaw);
+  camera.rotateX(pitch);
+
+  // near a door? walk in
+  if (!entered) {
+    for (const d of DOORS) {
+      if (Math.abs(pos.x - d.side * 2.35) < 0.55 && Math.abs(pos.z - d.z) < 1.15) {
+        entered = true;
+        goRoom(d.id);
+        return;
+      }
+    }
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(step);
+}
+
+function goRoom(id) {
+  running = false;
+  layer.hidden = true;
+  if (typeof window.__openScene === 'function') window.__openScene(id);
+  entered = false;
+}
+
+function open() {
+  try {
+    if (!renderer) build();
+    layer.hidden = false;
+    resize();
+    pos.x = 0; pos.z = 12.5; yaw = Math.PI; pitch = -0.02; fov = 56;
+    stick.x = 0; stick.y = 0; vel.x = 0; vel.z = 0;
+    knob.style.transform = 'translate(0px, 0px)';
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(pos.x, 1.62, pos.z);
+    entered = false;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(step);
+  } catch (e) {
+    layer.hidden = true;
+    const b = document.getElementById('walkBtn');
+    if (b) b.style.display = 'none';
+  }
+}
+
+function close() {
+  running = false;
+  layer.hidden = true;
+}
+
+backBtn.addEventListener('click', () => {
+  close();
+  if (typeof window.__openTop === 'function') window.__openTop();
+});
+
+// joystick
+let joyId = null;
+const R = 40;
+joy.addEventListener('pointerdown', (e) => {
+  joyId = e.pointerId;
+  joy.setPointerCapture(e.pointerId);
+  moveKnob(e);
+});
+joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) moveKnob(e); });
+joy.addEventListener('pointerup', (e) => {
+  if (e.pointerId !== joyId) return;
+  joyId = null;
+  stick.x = 0; stick.y = 0;
+  knob.style.transform = 'translate(0px, 0px)';
+});
+joy.addEventListener('pointercancel', () => {
+  joyId = null; stick.x = 0; stick.y = 0;
+  knob.style.transform = 'translate(0px, 0px)';
+});
+
+function moveKnob(e) {
+  const r = joy.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2);
+  let dy = e.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy) || 1;
+  const k = Math.min(1, d / R);
+  dx = (dx / d) * k * R;
+  dy = (dy / d) * k * R;
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  stick.x = dx / R;
+  stick.y = dy / R;
+}
+
+// look: drag anywhere on the canvas
+let lookId = null;
+let lx = 0;
+let ly = 0;
+cv.addEventListener('pointerdown', (e) => {
+  lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== lookId) return;
+  yaw -= (e.clientX - lx) * 0.0055;
+  pitch -= (e.clientY - ly) * 0.004;
+  pitch = Math.max(-0.5, Math.min(0.42, pitch));
+  lx = e.clientX; ly = e.clientY;
+});
+cv.addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
+cv.addEventListener('pointercancel', () => { lookId = null; });
+
+// pinch to zoom
+const pts = new Map();
+let pinchStart = 0;
+let pinchStartFov = 56;
+cv.addEventListener('pointerdown', (e) => {
+  pts.set(e.pointerId, e);
+  if (pts.size === 2) { pinchStart = pinchDist(); pinchStartFov = fov; }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, e);
+  if (pts.size === 2 && pinchStart) {
+    const d = pinchDist();
+    fov = Math.max(32, Math.min(68, pinchStartFov * (pinchStart / d)));
+    if (camera) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
+});
+cv.addEventListener('pointerup', (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinchStart = 0; });
+cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); pinchStart = 0; });
+function pinchDist() {
+  const a = [...pts.values()];
+  return Math.hypot(a[0].clientX - a[1].clientX, a[0].clientY - a[1].clientY) || 1;
+}
+
+window.addEventListener('resize', resize);
+window.__openWalk = open;
+const walkBtnEl = document.getElementById('walkBtn');
+if (walkBtnEl) walkBtnEl.addEventListener('click', () => open());
+
 </script>
 </body>
 </html>
