@@ -1213,9 +1213,15 @@ function openScene(id) {
     if (person) openChat(person);
   }));
   sceneEl.hidden = false;
+  const ab = document.getElementById('addbtn');
+  if (ab) ab.style.display = 'none';
   return true;
 }
-function closeScene() { sceneEl.hidden = true; }
+function closeScene() {
+  sceneEl.hidden = true;
+  const ab = document.getElementById('addbtn');
+  if (ab) ab.style.display = 'block';
+}
 document.getElementById('sceneBack').addEventListener('click', () => { closeScene(); overview(); markBar(roomsBar.querySelector('[data-overview]')); });
 document.getElementById('sceneWork').addEventListener('click', () => { const r = sceneRoom; closeScene(); if (r) focusRoom(r); });
 document.getElementById('sceneChat').addEventListener('click', () => { const sc = sceneRoom && SCENES[sceneRoom.id]; const p = sc && PEOPLE.find((x) => x.name === sc.people[0].name); if (p) { closeScene(); openChat(p); } });
