@@ -92,6 +92,12 @@
   #sceneDots { position: absolute; bottom: calc(74px + env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; gap: 6px; justify-content: center; z-index: 2; }
   #sceneDots i { width: 6px; height: 6px; border-radius: 50%; background: #ffffff66; display: block; }
   #sceneDots i.on { background: #5cb6ff; width: 18px; border-radius: 3px; }
+  .sign { position: absolute; transform: translate(50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 15px 7px; border-radius: 9px; border: 1px solid #b9c2ce; background: linear-gradient(180deg, #f4f6f9 0%, #dde2e9 42%, #eef1f5 52%, #c7cedb 100%); box-shadow: 0 8px 18px #0006, inset 0 1px 0 #fff, inset 0 -1px 0 #98a2b0; color: #13202f; line-height: 1.05; pointer-events: none; }
+  .sign b { font-size: 14px; font-weight: 800; letter-spacing: .3px; }
+  .sign i { font-style: normal; font-size: 8px; font-weight: 600; color: #526175; letter-spacing: 2px; }
+  .sign.big { padding: 9px 20px 10px; border-radius: 11px; }
+  .sign.big b { font-size: 17px; }
+  .sign.big i { font-size: 9px; }
   #meFrame { position: absolute; width: 56px; height: 56px; border-radius: 14px; border: 2px solid #e6c68b; background: #0f1c2e; box-shadow: 0 6px 18px #0009; overflow: hidden; transform: translate(50%, -50%); }
   #meFrame img { width: 100%; height: 100%; object-fit: cover; display: block; }
   #top { position: fixed; inset: 0; z-index: 6; background: #0b1524; }
@@ -207,7 +213,7 @@
 </div>
 
 <div id="scene" hidden>
-  <div id="sceneStage"><img id="sceneImg" alt=""><div id="scenePills"></div><div id="meFrame"><img id="mePhoto" alt="صورتك"></div></div>
+  <div id="sceneStage"><img id="sceneImg" alt=""><div id="scenePills"></div><div class="sign" id="sceneSign"><b>شركة سعيد</b><i>مكتب افتراضي</i></div><div id="meFrame"><img id="mePhoto" alt="صورتك"></div></div>
   <div class="stop"><span class="ttl" id="sceneTitle">الغرفة</span><button id="sceneBack">المكتب من فوق</button></div>
   <button class="nav prev" id="scenePrev" aria-label="زاوية قبل">‹</button>
   <button class="nav next" id="sceneNext" aria-label="زاوية بعد">›</button>
@@ -218,6 +224,7 @@
 <div id="top" hidden>
   <img id="topImg" alt="">
   <div id="topPills"></div>
+  <div class="sign big" id="topSign"><b>شركة سعيد</b><i>مكتب افتراضي</i></div>
   <div class="stop"><span class="ttl">المكتب من فوق</span><button id="topBack">رجوع</button></div>
 </div>
 
@@ -237,7 +244,7 @@ let ROOMS = [
   { id: 'design',     name: 'غرفة التصميم',  who: 'محمود',   color: 0x987fa0 },
   { id: 'video',      name: 'غرفة الفيديو',  who: 'عبد الله', color: 0xc95f5b },
   { id: 'code',       name: 'غرفة البرمجة',  who: 'حسام',    color: 0x5c76ad },
-  { id: 'accounting', name: 'غرفة المحاسبة', who: null,      color: 0xd8b76a },
+  { id: 'accounting', name: 'غرفة المحاسبة', who: 'عبد الفتاح', color: 0xd8b76a },
   { id: 'homework',   name: 'غرفة الواجبات', who: 'سلمى',    color: 0x7f9e6d },
   { id: 'money',      name: 'غرفة الحسابات', who: 'خالد',    color: 0x73a89a },
 ];
@@ -249,6 +256,7 @@ const TEAM = [
   { name: 'حسام', room: 'code' },
   { name: 'خالد', room: 'money' },
   { name: 'سلمى', room: 'homework' },
+  { name: 'عبد الفتاح', room: 'accounting' },
 ];
 
 const money = (n) => `${Number(n || 0).toLocaleString('en-US')} ج.م`;
@@ -823,7 +831,7 @@ function setBubble(sprite, text) {
 
 /* ---------- messages ---------- */
 const API = 'https://office-server.zaix1234569-ab3.workers.dev';
-const ROOMKEY = { money: 'accounts', homework: 'tasks', design: 'design', video: 'video', code: 'dev' };
+const ROOMKEY = { money: 'accounts', homework: 'tasks', design: 'design', video: 'video', code: 'dev', accounting: 'accounting' };
 const ME = 'سعيد';
 const PEOPLE = [
   { name: 'خالد', role: 'مدير الحسابات', room: 'money' },
@@ -831,6 +839,7 @@ const PEOPLE = [
   { name: 'محمود', role: 'التصميم', room: 'design' },
   { name: 'عبد الله', role: 'الفيديو', room: 'video' },
   { name: 'حسام', role: 'البرمجة', room: 'code' },
+  { name: 'عبد الفتاح', role: 'المحاسبة', room: 'accounting' },
 ];
 const roomKeyOf = (person) => ROOMKEY[person && person.room] || 'office';
 const chatEl = document.getElementById('chat');
@@ -1231,21 +1240,21 @@ const SCENES = {
     { id: 'code', people: [{ name: 'حسام', role: 'برمجة', x: 48, y: 28 }], me: { x: 88, y: 15 } },
     { id: 'code-b', people: [], me: { x: 86, y: 15 } },
   ] },
-  accounting: { title: 'غرفة المحاسبة', who: null, views: [
-    { id: 'acct', people: [], me: { x: 88, y: 15 } },
+  accounting: { title: 'غرفة المحاسبة', who: 'عبد الفتاح', views: [
+    { id: 'acct', people: [{ name: 'عبد الفتاح', role: 'محاسبة', x: 48, y: 27 }], me: { x: 88, y: 15 }, sign: { x: 55, y: 14 } },
     { id: 'acct-b', people: [], me: { x: 86, y: 15 } },
   ] },
   homework: { title: 'غرفة الواجبات', who: 'سلمى', views: [
     { id: 'hw', people: [{ name: 'سلمى', role: 'واجبات', x: 48, y: 28 }], me: { x: 88, y: 15 } },
     { id: 'hw-b', people: [], me: { x: 86, y: 15 } },
   ] },
-  accounts: { title: 'غرفة الحسابات', who: 'خالد', views: [
+  money: { title: 'غرفة الحسابات', who: 'خالد', views: [
     { id: 'acc', people: [{ name: 'خالد', role: 'حسابات', x: 48, y: 28 }], me: { x: 88, y: 15 } },
     { id: 'acc-b', people: [], me: { x: 86, y: 15 } },
   ] },
 };
 const TOP_ROOMS = [
-  { id: 'accounts', name: 'الحسابات', x: 23, y: 13 },
+  { id: 'money', name: 'الحسابات', x: 23, y: 13 },
   { id: 'homework', name: 'الواجبات', x: 23, y: 42 },
   { id: 'accounting', name: 'المحاسبة', x: 23, y: 67 },
   { id: 'design', name: 'التصميم', x: 73, y: 13 },
@@ -1274,6 +1283,10 @@ function renderView() {
     const person = PEOPLE.find((x) => x.name === el.dataset.name);
     if (person) { closeScene(); openChat(person); }
   }));
+  const sign = v.sign || { x: 50, y: 11 };
+  const sgn = document.getElementById('sceneSign');
+  sgn.style.right = `${100 - sign.x}%`;
+  sgn.style.top = `${sign.y}%`;
   const me = v.me || { x: 88, y: 15 };
   document.getElementById('mePhoto').src = SCENE_URL('me');
   const fr = document.getElementById('meFrame');
@@ -1368,6 +1381,9 @@ function openTop() {
     if (ab) ab.style.display = 'block';
     openScene(el.dataset.room);
   }));
+  const ts = document.getElementById('topSign');
+  ts.style.right = '50%';
+  ts.style.top = '93%';
   topEl.hidden = false;
   const ab = document.getElementById('addbtn');
   if (ab) ab.style.display = 'none';
