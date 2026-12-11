@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v77*/
+/*BUILD=v78*/
 (function(){try{
-  var B='v77';
+  var B='v78';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -165,8 +165,9 @@
   #chat {
     position: fixed; left: 10px; right: 10px; margin-inline: auto;
     width: auto; max-width: 560px; box-sizing: border-box;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    max-height: 68vh; display: none; flex-direction: column;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    max-height: min(72vh, calc(100dvh - 90px - env(safe-area-inset-bottom)));
+    overflow: hidden; display: none; flex-direction: column;
     background: #0d1a2b; border-radius: 18px; padding: 12px 14px 10px;
     box-shadow: inset 0 0 0 1px rgb(96 178 255 / .3), 0 18px 40px #0009; z-index: 6;
   }
@@ -175,7 +176,7 @@
   #chat header b { font-size: 15px; }
   #chat header small { color: #5cb6ff; font-size: 12px; }
   #chat .x { margin-inline-start: auto; border: 0; background: none; color: #8fa6c4; font-size: 22px; line-height: 1; }
-  #msgs { display: flex; flex-direction: column; gap: 6px; overflow: auto; margin: 10px 0; min-height: 54px; max-height: 40vh; }
+  #msgs { display: flex; flex-direction: column; gap: 6px; overflow: auto; margin: 10px 0; min-height: 54px; max-height: 40vh; flex: 1 1 auto; }
   .m { max-width: 84%; padding: 8px 11px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; }
   .m.me { align-self: flex-start; background: #1f8ff0; color: #04121f; }
   .m.them { align-self: flex-end; background: #16243a; color: #eaf3ff; }
@@ -255,6 +256,11 @@ html, body { background: #efe6d8 !important; color: #2f261d !important; }
 #sceneDots i { background: #6d5a45 !important; }
 #sceneDots i.on { background: #a86f3f !important; }
 #meFrame { border-color: #fffcf6 !important; }
+
+#topBack { display: none !important; }
+#msgs .empty { margin: auto; text-align: center; color: #6d5a45 !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.7; padding: 10px 6px; }
+#chat { padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important; }
+#chat .sendrow { padding-bottom: 2px; }
 </style>
 </head>
 <body>
@@ -1049,6 +1055,10 @@ function openChat(person) {
 function renderMsgs() {
   const box = chatEl.querySelector('#msgs');
   if (!box) return;
+  if (!chatMsgs.length) {
+    box.innerHTML = '<div class="empty">لسه مفيش رسايل هنا. اكتبي أول رسالة وهيوصل لحد في الغرفة على طول.</div>';
+    return;
+  }
   box.innerHTML = chatMsgs.map((m) => `<div class="m ${m.who === 'me' ? 'me' : 'them'}">${m.image ? `<img src="${gateUrl(m.image)}" alt="" style="display:block;max-width:100%;border-radius:10px;margin-bottom:6px">` : ''}${m.file ? `<a href="${gateUrl(m.file.url) || '#'}" target="_blank" rel="noopener" style="display:block;color:#cfe3ff;text-decoration:none;margin-bottom:6px">📎 ${m.file.name}${m.file.size ? ` · ${Math.round(m.file.size / 1024)} ك` : ''}</a>` : ''}${m.text}${m.audio ? `<audio controls src="${m.audio}" style="width:100%;margin-top:6px"></audio>` : ''}<span class="t">${m.at}${m.failed ? ' · مش مبعوتة' : ''}</span></div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -1399,7 +1409,7 @@ function stepView(dir) {
 document.getElementById('scenePrev').addEventListener('click', () => stepView(-1));
 document.getElementById('sceneNext').addEventListener('click', () => stepView(1));
 document.getElementById('sceneBack').addEventListener('click', () => { closeScene(); openTop(); });
-document.getElementById('sceneWork').addEventListener('click', () => { const r = sceneRoom; closeScene(); if (r) focusRoom(r); });
+document.getElementById('sceneWork').addEventListener('click', () => { closeScene(); openTop(); markBar(roomsBar.querySelector('[data-overview]')); });
 document.getElementById('sceneChat').addEventListener('click', () => {
   const sc = SCENES[sceneId];
   const p = sc && sc.who && PEOPLE.find((x) => x.name === sc.who);
@@ -1466,7 +1476,7 @@ function closeTop() {
   const ab = document.getElementById('addbtn');
   if (ab) ab.style.display = 'block';
 }
-document.getElementById('topBack').addEventListener('click', () => { closeTop(); overview(); markBar(roomsBar.querySelector('[data-overview]')); });
+document.getElementById('topBack').addEventListener('click', () => { openTop(); markBar(roomsBar.querySelector('[data-overview]')); });
 
 /* ---------- شريط الغرف ---------- *//* ---------- شريط الغرف ---------- */
 const roomsBar = document.getElementById('rooms');
