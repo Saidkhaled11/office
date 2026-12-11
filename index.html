@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1524">
+<title>شركة سعيد</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1524; }
+  body {
+    font-family: "SF Arabic", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, -apple-system, sans-serif;
+    color: #eaf3ff;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; }
+
+  .top {
+    position: fixed; top: 0; right: 0; left: 0;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background: linear-gradient(#0b1524ee, #0b152400);
+    pointer-events: none;
+  }
+  .mark {
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    background: #1f8ff0; color: #fff; font-weight: 700; font-size: 18px;
+  }
+  .top h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .top p { margin: 1px 0 0; font-size: 11.5px; color: #9fb4d0; }
+
+  .bottom {
+    position: fixed; right: 0; left: 0; bottom: 0;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px; align-items: center;
+    background: linear-gradient(#0b152400, #0b1524ee 45%);
+  }
+  .hint { flex: 1 1 auto; margin: 0; font-size: 12px; line-height: 1.5; color: #cfe0f6; }
+  .btn {
+    flex: 0 0 auto; min-height: 40px; padding: 0 14px;
+    border: 0; border-radius: 11px; cursor: pointer;
+    background: #38a6f5; color: #06121f;
+    font-size: 13.5px; font-weight: 700; font-family: inherit;
+  }
+  .btn.ghost { background: #16243a; color: #dce9fb; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .35); }
+
+  #intro {
+    position: fixed; inset: 0; display: grid; place-items: end center;
+    padding: 0 16px calc(28px + env(safe-area-inset-bottom));
+    background: radial-gradient(120% 70% at 50% 30%, #0b152400 40%, #0b1524cc 100%);
+    transition: opacity .35s ease;
+  }
+  #intro.hide { opacity: 0; pointer-events: none; }
+  #intro .card {
+    width: 100%; max-width: 420px;
+    background: #0f1c2ee6; border-radius: 18px; padding: 16px;
+    box-shadow: inset 0 0 0 1px rgb(96 178 255 / .28);
+  }
+  #intro h2 { margin: 0 0 6px; font-size: 16px; }
+  #intro p { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: #cfe0f6; }
+  #intro .btn { width: 100%; }
+  #intro:not(.hide) ~ .msgbtn { display: none; }
+  body:has(#intro:not(.hide)) .bottom { display: none; }
+  @media (max-width: 480px) {
+    #intro { padding: 0 12px calc(18px + env(safe-area-inset-bottom)); }
+    #intro .card { padding: 14px; border-radius: 16px; }
+    #intro h2 { font-size: 15px; }
+    #intro p { font-size: 12.5px; line-height: 1.55; margin-bottom: 10px; }
+  }
+
+  #sheet {
+    position: fixed; left: 10px; right: 10px; margin-inline: auto;
+    width: auto; max-width: 560px; box-sizing: border-box;
+    bottom: -95vh; max-height: 62vh; overflow: auto; overscroll-behavior: contain;
+    background: #0d1a2b; border-radius: 18px; padding: 14px 16px;
+    box-shadow: 0 18px 40px #0009;
+    transition: bottom .3s ease;
+  }
+  #sheet.open { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  #sheet h2 { margin: 0 0 2px; font-size: 17px; display: flex; gap: 8px; align-items: baseline; }
+  #sheet h2 small { font-size: 12px; font-weight: 600; color: #5cb6ff; }
+  #sheet .status { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.6; color: #d7e5f7; }
+  #sheet .close {
+    position: absolute; top: 10px; left: 12px;
+    border: 0; background: none; color: #8fa6c4; font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .rows { display: grid; gap: 8px; }
+  .row {
+    display: flex; align-items: center; gap: 10px;
+    background: #14243a; border-radius: 12px; padding: 10px 14px; font-size: 14px;
+  }
+  .row b { font-weight: 600; }
+  .row .v { color: #8ee0c2; font-weight: 700; white-space: nowrap; font-size: 15px; margin-inline-start: auto; }
+  .row .n { font-size: 11px; color: #9fb4d0; font-weight: 400; background: #1c2f4a; border-radius: 8px; padding: 2px 7px; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  @media (max-width: 420px) { .totals { gap: 6px; } .total { padding: 10px 12px; } #sheet { max-height: 80vh; } }
+  .total { background: #14243a; border-radius: 14px; padding: 12px 14px; }
+  .total span { order: 2; }
+  .total span { display: block; font-size: 11.5px; color: #9fb4d0; }
+  .total b { font-size: 20px; font-weight: 700; color: #eaf3ff; display: block; margin-top: 2px; }
+  .total.sum b { color: #8ee0c2; }
+  .gate { display: grid; gap: 8px; }
+  .gate p { margin: 0; font-size: 13px; line-height: 1.6; color: #cfe0f6; }
+  .pin {
+    width: 100%; min-height: 46px; border: 0; border-radius: 12px;
+    background: #16243a; color: #eaf3ff; text-align: center;
+    font-size: 18px; letter-spacing: .4em; font-family: inherit;
+    box-shadow: inset 0 0 0 1px rgb(96 178 255 / .3);
+  }
+  .err { color: #ff9d92; font-size: 12.5px; margin: 0; }
+
+  #chat {
+    position: fixed; left: 10px; right: 10px; margin-inline: auto;
+    width: auto; max-width: 560px; box-sizing: border-box;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    max-height: 68vh; display: none; flex-direction: column;
+    background: #0d1a2b; border-radius: 18px; padding: 12px 14px 10px;
+    box-shadow: inset 0 0 0 1px rgb(96 178 255 / .3), 0 18px 40px #0009; z-index: 6;
+  }
+  #chat.open { display: flex; }
+  #chat header { display: flex; align-items: center; gap: 8px; }
+  #chat header b { font-size: 15px; }
+  #chat header small { color: #5cb6ff; font-size: 12px; }
+  #chat .x { margin-inline-start: auto; border: 0; background: none; color: #8fa6c4; font-size: 22px; line-height: 1; }
+  #msgs { display: flex; flex-direction: column; gap: 6px; overflow: auto; margin: 10px 0; min-height: 54px; max-height: 40vh; }
+  .m { max-width: 84%; padding: 8px 11px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; }
+  .m.me { align-self: flex-start; background: #1f8ff0; color: #04121f; }
+  .m.them { align-self: flex-end; background: #16243a; color: #eaf3ff; }
+  .m .t { display: block; font-size: 10.5px; opacity: .65; margin-top: 3px; }
+  #chat .sendrow { display: flex; gap: 6px; align-items: center; }
+  #chat input[type=text] { flex: 1 1 auto; min-height: 42px; border: 0; border-radius: 12px; background: #16243a; color: #eaf3ff; padding: 0 12px; font-size: 14px; font-family: inherit; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .28); }
+  .rec { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; border: 0; background: #16243a; color: #ff9d92; font-size: 16px; box-shadow: inset 0 0 0 1px rgb(255 157 146 / .5); font-family: inherit; }
+  .rec.on { background: #c95f5b; color: #fff; }
+  #people { display: grid; gap: 8px; }
+  .person { display: flex; align-items: center; gap: 10px; background: #16243a; border: 0; border-radius: 12px; padding: 11px 12px; color: #eaf3ff; font-family: inherit; font-size: 14.5px; text-align: right; }
+  .person .role { margin-inline-start: auto; font-size: 12px; color: #5cb6ff; }
+  .person .av { width: 30px; height: 30px; border-radius: 50%; background: #1f8ff0; color: #04121f; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .msgbtn { position: fixed; bottom: calc(74px + env(safe-area-inset-bottom)); left: 12px; z-index: 5; }
+  #rooms {
+    position: fixed; top: calc(58px + env(safe-area-inset-top)); right: 0; left: 0; z-index: 5;
+    display: flex; gap: 7px; overflow-x: auto; padding: 4px 12px 8px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  #rooms::-webkit-scrollbar { display: none; }
+  #rooms button {
+    flex: 0 0 auto; min-height: 34px; padding: 0 13px; border-radius: 999px;
+    border: 0; font-family: inherit; font-size: 12.5px; font-weight: 600;
+    background: #16243a; color: #cfe0f6; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .28);
+  }
+  #rooms button.on { background: #1f8ff0; color: #04121f; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="top">
+  <span class="mark">س</span>
+  <div>
+    <h1>شركة سعيد</h1>
+    <p>اسحبي بإيدك تلفي حوالين الغرف</p>
+  </div>
+</div>
+
+<div class="bottom">
+  <p class="hint" id="hint">اسحبي يمين وشمال تتحركي، وقدّمي صباعك تروحي لغرفة. دوسي على أي غرفة تدخليها.</p>
+  <button class="btn ghost" id="tour">جولة</button>
+</div>
+
+<div id="intro">
+  <div class="card">
+    <h2>الفريق قاعد على مكاتبه</h2>
+    <p>محمود، عبد الله، حسام، خالد على الحسابات، وسلمى على الواجبات. ادخلي الشركة واتحركي بين الغرف بإيدك.</p>
+    <button class="btn" id="enter">ادخلي الشركة</button>
+  </div>
+</div>
+
+<div id="sheet" aria-live="polite"></div>
+
+<nav id="rooms" aria-label="الغرف"></nav>
+<button class="btn ghost msgbtn" id="msgbtn">رسائل</button>
+<div id="chat" aria-live="polite"></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+let ROOMS = [
+  { id: 'design',     name: 'غرفة التصميم',  who: 'محمود',   color: 0x987fa0 },
+  { id: 'video',      name: 'غرفة الفيديو',  who: 'عبد الله', color: 0xc95f5b },
+  { id: 'code',       name: 'غرفة البرمجة',  who: 'حسام',    color: 0x5c76ad },
+  { id: 'accounting', name: 'غرفة المحاسبة', who: null,      color: 0xd8b76a },
+  { id: 'homework',   name: 'غرفة الواجبات', who: 'سلمى',    color: 0x7f9e6d },
+  { id: 'money',      name: 'غرفة الحسابات', who: 'خالد',    color: 0x73a89a },
+];
+const BASE_ROOMS = ROOMS.slice();
+
+const TEAM = [
+  { name: 'محمود', room: 'design' },
+  { name: 'عبد الله', room: 'video' },
+  { name: 'حسام', room: 'code' },
+  { name: 'خالد', room: 'money' },
+  { name: 'سلمى', room: 'homework' },
+];
+
+const money = (n) => `${Number(n || 0).toLocaleString('en-US')} ج.م`;
+const sum = (rows) => (rows || []).reduce((t, r) => t + (typeof r.amount === 'number' ? r.amount : 0), 0);
+const DATA_API = 'https://office-server.zaix1234569-ab3.workers.dev';
+const leftLabel = (m) => {
+  if (typeof m !== 'number' || isNaN(m)) return '';
+  if (m <= 0) return 'الوقت خلص';
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h && r) return `فاضل ${h} س و${r} د`;
+  if (h === 1) return 'فاضل ساعة';
+  if (h === 2) return 'فاضل ساعتين';
+  if (h > 2) return `فاضل ${h} ساعات`;
+  return `فاضل ${r} دقيقة`;
+};
+
+/* ---------- data ---------- */
+let DATA = { design: [], video: [], code: [], accounting: [], homework: [], income: [], cash: [], dues: [] };
+
+function readNodes(nodes) {
+  const out = {};
+  Object.keys(DATA).forEach((key) => { out[key] = []; });
+  const list = nodes || {};
+  Object.keys(list).forEach((key) => {
+    const node = list[key];
+    if (!node || node.type !== 'Collection' || !Array.isArray(node.children)) return;
+    out[key] = node.children.map((id) => ({ id, ...(list[id] && list[id].props ? list[id].props : {}) }));
+  });
+  return out;
+}
+
+let SESSION_PIN = '';
+try { SESSION_PIN = sessionStorage.getItem('saidi-pin') || ''; } catch (e) { SESSION_PIN = ''; }
+
+function gateUrl(u) {
+  if (!u) return '';
+  if (u.indexOf('/api/file/') === -1) return u;
+  if (!SESSION_PIN) return '';
+  return u + (u.indexOf('?') === -1 ? '?' : '&') + 'pin=' + encodeURIComponent(SESSION_PIN);
+}
+
+async function loadMoney(pin) {
+  try {
+    const r = await fetch(`${DATA_API}/api/data?pin=${encodeURIComponent(pin)}&t=${Date.now()}`, { cache: 'no-store' });
+    if (r.status === 403) return false;
+    if (!r.ok) return false;
+    const m = await r.json();
+    if (m && Array.isArray(m.income)) {
+      DATA.income = m.income;
+      DATA.dues = Array.isArray(m.dues) ? m.dues : [];
+      DATA.cash = Array.isArray(m.cash) ? m.cash : [];
+      return true;
+    }
+  } catch (e) { /* السيرفر واقع */ }
+  return false;
+}
+
+async function loadExtra() {
+  try {
+    const r = await fetch(`${DATA_API}/api/extra?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const e = await r.json();
+    (e.tasks || []).forEach((t) => {
+      if (!DATA[t.room]) DATA[t.room] = [];
+      if (DATA[t.room].some((x) => x.id === t.id)) return;
+      DATA[t.room].unshift({ id: t.id, title: t.title, status: 'doing', left: t.minutes || undefined });
+    });
+    (e.people || []).forEach((pp) => {
+      if (!pp || !pp.name) return;
+      if (!PEOPLE.some((x) => x.name === pp.name)) PEOPLE.push({ name: pp.name, role: pp.role || 'فريق', room: pp.room });
+    });
+  } catch (e) { /* السيرفر واقع */ }
+}
+
+async function load() {
+  try {
+    const res = await fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const json = await res.json();
+    DATA = readNodes(json.nodes || json);
+    if (SESSION_PIN) await loadMoney(SESSION_PIN);
+    await loadExtra();
+    refresh();
+  } catch (e) { /* بنسيب آخر نسخة */ }
+}
+
+/* ---------- scene ---------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1524);
+scene.fog = new THREE.Fog(0x0b1524, 60, 130);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 300);
+const cam = { x: 0, y: 4.2, z: 16, yaw: 0, pitch: -0.18 };
+
+scene.add(new THREE.HemisphereLight(0xdce8ff, 0x18263a, 1.05));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(-8, 16, 10);
+scene.add(sun);
+
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x101c2e, roughness: 0.95 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.02;
+scene.add(floor);
+
+const tileMat = new THREE.MeshStandardMaterial({ color: 0xeef2f8, roughness: 0.9 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x3d5573, roughness: 0.85 });
+const deskMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+const legMat = new THREE.MeshStandardMaterial({ color: 0x8b98b0, roughness: 0.8 });
+const chairMat = new THREE.MeshStandardMaterial({ color: 0x33415f, roughness: 0.8 });
+const potMat = new THREE.MeshStandardMaterial({ color: 0xa8744f, roughness: 0.9 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x6f9c7f, roughness: 0.9 });
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b189, roughness: 0.85 });
+const hairMat = new THREE.MeshStandardMaterial({ color: 0x33261f, roughness: 0.9 });
+
+const GAP = 9.6;
+const COLS = 2;
+const posFor = (i) => ({ x: ((i % COLS) - (COLS - 1) / 2) * GAP, z: (Math.floor(i / COLS) - 1) * GAP });
+const roomX = (i) => posFor(i).x;
+const hitTargets = [];
+
+function box(w, h, d, mat, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function labelSprite(text, color) {
+  const pad = 28;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const font = 'bold 64px "SF Arabic","Geeza Pro","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif';
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + pad * 2;
+  canvas.width = w; canvas.height = 116;
+  const c = canvas.getContext('2d');
+  c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(22,36,58,0.95)';
+  const r = 58;
+  c.beginPath();
+  c.moveTo(r, 4); c.lineTo(w - r, 4); c.quadraticCurveTo(w - 4, 4, w - 4, r);
+  c.lineTo(w - 4, 112 - r); c.quadraticCurveTo(w - 4, 112, w - r, 112);
+  c.lineTo(r, 112); c.quadraticCurveTo(4, 112, 4, 112 - r);
+  c.lineTo(4, r); c.quadraticCurveTo(4, 4, r, 4);
+  c.fill();
+  c.strokeStyle = 'rgba(96,178,255,0.6)'; c.lineWidth = 5; c.stroke();
+  c.fillStyle = '#eaf3ff';
+  c.fillText(text, w / 2, 60);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, sizeAttenuation: false }));
+  sprite.scale.set((w / 116) * 0.036, 0.036, 1);
+  return sprite;
+}
+
+function buildRoom(room, index) {
+  const group = new THREE.Group();
+  const pos = posFor(index);
+  group.position.set(pos.x, 0, pos.z);
+
+  const W = 8, D = 8, wallH = 3.6;
+
+  const tile = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), tileMat);
+  tile.position.y = 0.25;
+  group.add(tile);
+
+  // أوضة مقفولة: حيطة ورا وحيطتين على الجناب، والقزازة من قدام
+  const back = box(W, wallH, 0.5, wallMat, 0, wallH / 2, -D / 2);
+  const left = box(0.5, wallH, D, wallMat, -W / 2, wallH / 2, 0);
+  const right = box(0.5, wallH, D, wallMat, W / 2, wallH / 2, 0);
+  group.add(back, left, right);
+
+  // لوحة بلون الغرفة على الحيطة اللي ورا
+  const board = box(3.6, 1.3, 0.1, new THREE.MeshStandardMaterial({ color: room.color, emissive: room.color, emissiveIntensity: 0.3, roughness: 0.7 }), 0, 2.3, -D / 2 + 0.32);
+  group.add(board);
+
+  // المكتب جوه الأوضة
+  const deskZ = -0.6;
+  const desk = box(4.4, 0.2, 1.7, deskMat, 0, 1.2, deskZ);
+  group.add(desk);
+  [[-2, -1.3], [2, -1.3], [-2, 0.1], [2, 0.1]].forEach(([dx, dz]) => {
+    group.add(box(0.18, 1.1, 0.18, legMat, dx, 0.55, deskZ + dz));
+  });
+
+  const screenMat = new THREE.MeshStandardMaterial({ color: room.color, emissive: room.color, emissiveIntensity: 0.7, roughness: 0.5 });
+  group.add(box(2.1, 1.3, 0.12, screenMat, -0.5, 2.0, deskZ - 0.5));
+  group.add(box(2.1, 1.3, 0.14, new THREE.MeshStandardMaterial({ color: 0x1b2740 }), -0.5, 2.0, deskZ - 0.62));
+
+  // الكرسي والقاعدة
+  const chair = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 0.7, 4, 10), chairMat);
+  chair.position.set(-1.5, 0.95, deskZ - 1.45);
+  group.add(chair);
+
+  // الشخص قاعد ورا المكتب
+  const person = new THREE.Group();
+  person.position.set(-1.5, 0, deskZ - 1.5);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.9, 4, 12), new THREE.MeshStandardMaterial({ color: room.color, roughness: 0.8 }));
+  body.position.y = 1.45;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 14), skinMat);
+  head.position.y = 2.35;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+  hair.position.y = 2.4;
+  person.add(body, head, hair);
+  group.add(person);
+
+  // موظفين زايدين على مكاتب جنبه في نفس الأوضة
+  const mates = (typeof EXTRA_STAFF !== 'undefined' ? EXTRA_STAFF : []).filter((m) => m.room === room.id).slice(0, 2);
+  mates.forEach((mate, k) => {
+    const mz = 1.5 + k * 1.9;
+    group.add(box(3.6, 0.18, 1.4, deskMat, 0, 1.18, mz));
+    [[-1.6, -0.5], [1.6, -0.5], [-1.6, 0.5], [1.6, 0.5]].forEach(([dx, dz]) => {
+      group.add(box(0.16, 1.08, 0.16, legMat, dx, 0.54, mz + dz));
+    });
+    const mate2 = new THREE.Group();
+    mate2.position.set(1.4, 0, mz - 1.1);
+    const b2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.6, 4, 12), new THREE.MeshStandardMaterial({ color: room.color, roughness: 0.8 }));
+    b2.position.y = 1.14;
+    const h2 = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 12), skinMat);
+    h2.position.y = 1.84;
+    const hr2 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+    hr2.position.y = 1.88;
+    mate2.add(b2, h2, hr2);
+    group.add(mate2);
+    const nm = labelSprite(mate.name, 0x5cb6ff);
+    nm.position.set(1.4, 2.7, mz - 1.1);
+    nm.scale.multiplyScalar(0.8);
+    group.add(nm);
+  });
+
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.55, 10), potMat);
+  pot.position.set(W / 2 - 0.9, 0.4, D / 2 - 0.9);
+  const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), leafMat);
+  leaves.position.set(W / 2 - 0.9, 1.15, D / 2 - 0.9);
+  leaves.scale.set(1, 0.85, 1);
+  group.add(pot, leaves);
+
+  // مساحة اللمس: بوكس شفاف على حجم الأوضة كلها
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(W, wallH, D),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  hit.position.y = wallH / 2;
+  group.add(hit);
+  hitTargets.push({ mesh: hit, room });
+
+  const label = labelSprite(room.name, room.color);
+  label.position.set(0, 4.6, -D / 2);
+  label.scale.multiplyScalar(1);
+  group.add(label);
+
+  const bubble = labelSprite(' ', room.color);
+  bubble.position.set(0, 3.4, 1.6);
+  bubble.visible = false;
+  group.add(bubble);
+
+  scene.add(group);
+  return { room, group, bubble, person, label, x: pos.x, z: pos.z };
+}
+
+/* ---------- وظايف وموظفين زايدين ---------- */
+const readStore = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (e) { return fallback; }
+};
+let EXTRA_JOBS = readStore('saidi-jobs', []);
+let EXTRA_STAFF = readStore('saidi-staff', []);
+
+const rooms = [];
+ROOMS.forEach((room, index) => rooms.push(buildRoom(room, index)));
+
+function rebuildOffice() {
+  ROOMS = BASE_ROOMS.concat(EXTRA_JOBS.map((j) => ({ id: j.id, name: j.name, who: null, color: 0x8aa2c8 })));
+  rooms.forEach((r) => scene.remove(r.group));
+  rooms.length = 0;
+  hitTargets.length = 0;
+  ROOMS.forEach((room, index) => rooms.push(buildRoom(room, index)));
+  if (typeof buildBar === 'function') buildBar();
+  overview();
+}
+
+// الفريق قاعد على مكاتبه عند مدخل الشركة
+const lobby = new THREE.Group();
+lobby.position.set(0, 0, 13.5);
+scene.add(lobby);
+TEAM.forEach((member, i) => {
+  const x = (i - (TEAM.length - 1) / 2) * 3.6;
+  const g = new THREE.Group();
+  g.position.set(x, 0, 0);
+  g.add(box(2.6, 0.16, 1.2, deskMat, 0, 1.1, 0.5));
+  g.add(box(0.14, 1.02, 0.14, legMat, -1.1, 0.51, 0.05));
+  g.add(box(0.14, 1.02, 0.14, legMat, 1.1, 0.51, 0.05));
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.56, 4, 12), new THREE.MeshStandardMaterial({ color: 0x5c76ad, roughness: 0.8 }));
+  body.position.set(0, 0.98, -0.35);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), skinMat);
+  head.position.set(0, 1.62, -0.35);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+  hair.position.set(0, 1.66, -0.35);
+  const name = labelSprite(member.name, 0x5cb6ff);
+  name.position.set(0, 2.5, -0.35);
+  name.scale.multiplyScalar(0.85);
+  g.add(body, head, hair, name);
+  lobby.add(g);
+});
+
+/* ---------- look & movement ---------- */
+const view = { yaw: 0, pitch: -0.9, x: 0, y: 42, z: 30 };
+let goal = { ...view };
+let dragging = false;
+let lastX = 0, lastY = 0, startX = 0, startY = 0, moved = 0, pointers = new Map();
+
+function applyCamera() {
+  camera.position.set(view.x, view.y, view.z);
+  const dir = new THREE.Vector3(
+    Math.sin(view.yaw) * Math.cos(view.pitch),
+    Math.sin(view.pitch),
+    -Math.cos(view.yaw) * Math.cos(view.pitch)
+  );
+  camera.lookAt(camera.position.clone().add(dir));
+}
+
+const el = renderer.domElement;
+el.addEventListener('pointerdown', (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  startX = e.clientX; startY = e.clientY; moved = 0;
+  el.setPointerCapture(e.pointerId);
+});
+el.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev.x;
+  const dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (pointers.size > 1) {
+    // صباعين: تقدم وتأخر
+    goal.y = THREE.MathUtils.clamp(goal.y + dy * 0.16, 26, 96);
+    goal.z = THREE.MathUtils.clamp(goal.z + dy * 0.14, 12, 96);
+    return;
+  }
+  // صباع واحد: لف يمين وشمال، وتحرك بين الغرف
+  // المشهد يتبع الصباع: سحب يمين يحرك المكتب يمين، وسحب تحت يحركه تحت
+  goal.x = THREE.MathUtils.clamp(goal.x - dx * 0.022, -12, 12);
+  goal.z = THREE.MathUtils.clamp(goal.z - dy * 0.07, 8, 60);
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) dragging = false;
+  if (moved < 12 && Math.abs(e.clientX - startX) < 12 && Math.abs(e.clientY - startY) < 12) tap(e);
+}
+el.addEventListener('pointerup', endPointer);
+el.addEventListener('pointercancel', endPointer);
+
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function tap(e) {
+  const rect = el.getBoundingClientRect();
+  ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(hitTargets.map((h) => h.mesh), false);
+  if (hits.length) {
+    const hit = hitTargets.find((h) => h.mesh === hits[0].object);
+    if (hit) focusRoom(hit.room);
+  }
+}
+
+function overview() {
+  closeSheet();
+  rooms.forEach((r) => { r.group.visible = true; r.label.visible = true; });
+  goal.x = 0;
+  goal.z = 30;
+  goal.y = 42;
+  goal.yaw = 0;
+  goal.pitch = -0.9;
+}
+
+function focusRoom(room) {
+  const index = ROOMS.indexOf(room);
+  rooms.forEach((r) => { const on = r.room === room; r.group.visible = on; r.label.visible = on; });
+  const pos = posFor(index);
+  goal.x = pos.x;
+  goal.z = pos.z + 13;
+  goal.y = 12;
+  goal.yaw = 0;
+  goal.pitch = -0.6;
+  openSheet(room);
+}
+
+/* ---------- sheet ---------- */
+const sheet = document.getElementById('sheet');
+let openRoom = null;
+
+function rowsFor(room) {
+  return DATA[room.id] || [];
+}
+
+function statusText(room) {
+  const rows = rowsFor(room);
+  const doing = rows.find((r) => r.status === 'doing');
+  const who = room.who || 'اللي في الغرفة';
+  if (room.id === 'money') return '';
+  if (doing) {
+    const left = leftLabel(doing.left);
+    return `${who} شغال دلوقتي على «${doing.title}»${left ? '، ' + left : ''} وهيخلص الشغل اللي معاك.`;
+  }
+  if (rows.length) return `${who} مش شغال دلوقتي. عنده ${rows.length} شغل في الغرفة.`;
+  return `${who} مش شغال دلوقتي. مفيش شغل مسجل في الغرفة دي.`;
+}
+
+function openSheet(room) {
+  openRoom = room;
+  const mb = document.getElementById('msgbtn');
+  if (mb) mb.style.display = 'none';
+  sheet.classList.add('open');
+  renderSheet();
+}
+
+function closeSheet() {
+  openRoom = null;
+  const mb = document.getElementById('msgbtn');
+  if (mb && !document.getElementById('chat').classList.contains('open')) mb.style.display = '';
+  sheet.classList.remove('open');
+}
+
+function renderSheet() {
+  if (!openRoom) return;
+  const room = openRoom;
+  const who = room.who ? `<small>${room.who}</small>` : '';
+  let body = '';
+  if (room.id === 'money') {
+    body = unlocked ? moneyBody() : gateBody();
+  } else {
+    const rows = rowsFor(room);
+    body = `<p class="status">${statusText(room)}</p>` + (rows.length
+      ? `<div class="rows">${rows.map((r) => `<div class="row"><b>${r.title || 'شغل'}<span class="n">${r.status === 'doing' ? 'شغال عليها' : r.status === 'done' ? 'خلصت' : 'لسه مبدأتش'}</span></b><span class="v">${typeof r.price === 'number' ? money(r.price) : ''}</span></div>`).join('')}</div>`
+      : '');
+  }
+  const talk = room.who ? `<button class="btn" id="talk">كلّمه</button>` : '';
+  sheet.innerHTML = `<button class="close" aria-label="اقفلي">×</button><h2>${room.name}${who}</h2>${body}${talk}`;
+  sheet.querySelector('.close').addEventListener('click', closeSheet);
+  const gate = sheet.querySelector('[data-gate]');
+  if (gate) gate.addEventListener('click', gateSubmit);
+  const talkBtn = sheet.querySelector('#talk');
+  if (talkBtn) talkBtn.addEventListener('click', () => {
+    const person = PEOPLE.find((x) => x.name === room.who);
+    if (person) { closeSheet(); openChat(person); }
+  });
+}
+
+function moneyBody() {
+  const income = DATA.income || [];
+  const dues = (DATA.dues || []).filter((d) => !d.paid);
+  const cash = DATA.cash || [];
+  return `<div class="totals">
+      <div class="total sum"><span>دخل الشهر</span><b>${money(sum(income))}</b></div>
+      <div class="total"><span>ليك عند الناس</span><b>${money(sum(dues))}</b></div>
+      <div class="total"><span>الكاش معاك</span><b>${cash.length ? money(sum(cash)) : 'لسه مفيش'}</b></div>
+      <div class="total"><span>عدد المبالغ</span><b>${income.length}</b></div>
+    </div>
+    <div class="rows">${dues.map((d) => `<div class="row"><b>${d.title || 'من غير اسم'}</b><span class="n">لسه</span><span class="v">${money(d.amount)}</span></div>`).join('')}</div>
+    <p class="status">خالد بيقول: تحبي تضيفي مبلغ جديد؟ ابعتيهولي وأنا أسجله.</p>
+    <button class="btn ghost" id="relock">اقفلي الغرفة</button>`;
+}
+
+/* ---------- the four-digit code ---------- */
+const PIN_KEY = 'saidi-accounts-pin';
+let unlocked = false;
+let pinHash = null;
+
+async function hashPin(pin) {
+  const text = 'saidi-office:' + pin;
+  if (window.crypto && crypto.subtle) {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { /* fallback */ }
+  }
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'fnv' + (h >>> 0).toString(16);
+}
+
+try { pinHash = localStorage.getItem(PIN_KEY); } catch (e) { pinHash = null; }
+
+function gateBody() {
+  return pinHash
+    ? `<div class="gate"><p>غرفة الحسابات مقفولة. اكتبي الكود اللي عملتيه.</p>
+        <input class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" id="pin1" aria-label="كود غرفة الحسابات">
+        <p class="err" id="err"></p>
+        <button class="btn" data-gate="ask">افتحي الغرفة</button></div>`
+    : `<div class="gate"><p>أول مرة: اختاري أربع أرقام لغرفة الحسابات وأكديها. الكود بيتحفظ مشفّر على السيرفر، وبيفتح الغرفة من أي جهاز تكتبيه فيه.</p>
+        <input class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="الكود" id="pin1" aria-label="الكود">
+        <input class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="تأكيد الكود" id="pin2" aria-label="تأكيد الكود">
+        <p class="err" id="err"></p>
+        <button class="btn" data-gate="set">احفظي الكود</button></div>`;
+}
+
+async function gateSubmit() {
+  const one = (sheet.querySelector('#pin1') || {}).value || '';
+  const twoEl = sheet.querySelector('#pin2');
+  const two = twoEl ? twoEl.value : undefined;
+  const err = sheet.querySelector('#err');
+  const clean = (v) => String(v || '').replace(/[^0-9]/g, '').slice(0, 4);
+  const a = clean(one);
+  if (a.length !== 4) { if (err) err.textContent = 'الكود أربع أرقام.'; return; }
+  if (two !== undefined) {
+    if (a !== clean(two)) { if (err) err.textContent = 'الكودين مش زي بعض.'; return; }
+    const r = await fetch(`${DATA_API}/api/pin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: a }),
+    });
+    if (r.status === 403) { if (err) err.textContent = 'الكود متسجل قبل كده على السيرفر. اكتبيه في خانة واحدة.'; return; }
+    if (!r.ok) { if (err) err.textContent = 'السيرفر مش راضي يحفظ الكود، جربي تاني.'; return; }
+  }
+  let ok = await loadMoney(a);
+  if (!ok) {
+    const reg = await fetch(`${DATA_API}/api/pin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: a }),
+    });
+    if (reg.ok) ok = await loadMoney(a);
+    else if (reg.status === 403) { if (err) err.textContent = 'الكود مش صح.'; return; }
+  }
+  if (!ok) { if (err) err.textContent = 'السيرفر مش راضي يفتح، جربي تاني.'; return; }
+  SESSION_PIN = a;
+  try { sessionStorage.setItem('saidi-pin', a); } catch (e) { /* مش مشكلة */ }
+  unlocked = true;
+  pinHash = await hashPin(a);
+  try { localStorage.setItem(PIN_KEY, pinHash); } catch (e) { /* مش مشكلة */ }
+  renderSheet();
+  refresh();
+}
+
+/* ---------- refresh from data ---------- */
+function refresh() {
+  rooms.forEach(({ room, bubble, group }) => {
+    if (room.id === 'money') {
+      const total = sum(DATA.income || []);
+      bubble.visible = total > 0 && unlocked;
+      if (bubble.visible) setBubble(bubble, `دخل الشهر ${money(total)}`);
+      return;
+    }
+    const rows = DATA[room.id] || [];
+    const doing = rows.find((r) => r.status === 'doing') || rows[0];
+    if (doing) {
+      bubble.visible = true;
+      setBubble(bubble, `${doing.title}${typeof doing.price === 'number' ? ' • ' + money(doing.price) : ''}`);
+    } else {
+      bubble.visible = false;
+    }
+  });
+  if (openRoom) renderSheet();
+}
+
+function setBubble(sprite, text) {
+  const next = labelSprite(text, 0xffffff);
+  sprite.material.map.dispose();
+  sprite.material.map = next.material.map;
+  sprite.scale.copy(next.scale);
+  sprite.material.needsUpdate = true;
+}
+
+
+/* ---------- messages ---------- */
+const API = 'https://office-server.zaix1234569-ab3.workers.dev';
+const ROOMKEY = { money: 'accounts', homework: 'tasks', design: 'design', video: 'video', code: 'dev' };
+const ME = 'سعيد';
+const PEOPLE = [
+  { name: 'خالد', role: 'مدير الحسابات', room: 'money' },
+  { name: 'سلمى', role: 'الواجبات', room: 'homework' },
+  { name: 'محمود', role: 'التصميم', room: 'design' },
+  { name: 'عبد الله', role: 'الفيديو', room: 'video' },
+  { name: 'حسام', role: 'البرمجة', room: 'code' },
+];
+const roomKeyOf = (person) => ROOMKEY[person && person.room] || 'office';
+const chatEl = document.getElementById('chat');
+let chatWith = null;
+let chatMsgs = [];
+const THREADS = readStore('saidi-threads', {});
+const LAST = readStore('saidi-last', {});
+const saveLast = () => { try { localStorage.setItem('saidi-last', JSON.stringify(LAST)); } catch (e) {} };
+const saveThreads = () => {
+  try {
+    const clean = {};
+    Object.keys(THREADS).forEach((name) => {
+      clean[name] = (THREADS[name] || []).slice(-40).map((m) => ({ id: m.id, who: m.who, text: m.text, at: m.at, image: m.image, file: m.file }));
+    });
+    localStorage.setItem('saidi-threads', JSON.stringify(clean));
+  } catch (e) { /* بنكبرش */ }
+};
+const seen = new Set();
+const voice = { rec: null, chunks: [], on: false };
+let chatOpenedAt = 0;
+
+const nowLabel = () => new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+const stampOf = (ts) => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+function setConn(msg) {
+  let el = chatEl.querySelector('#conn');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'conn';
+    el.style.cssText = 'display:none;padding:7px 14px;background:#7d1f1f;color:#fff;font:600 13px "Cairo",sans-serif;text-align:center';
+    const msgs = chatEl.querySelector('#msgs');
+    if (msgs) chatEl.insertBefore(el, msgs); else chatEl.appendChild(el);
+  }
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
+
+async function openPeople() {
+  chatWith = null;
+  chatEl.classList.add('open');
+  chatEl.innerHTML = `<header><b>الرسايل</b><button class="x" aria-label="اقفلي">×</button></header>
+    <div id="conn" style="display:none;padding:7px 14px;background:#7d1f1f;color:#fff;font:600 13px 'Cairo',sans-serif;text-align:center"></div>
+    <div id="people" style="display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box;width:100%;overflow:hidden">${PEOPLE.map((p) => `<button class="person" data-name="${p.name}" style="align-items:center;width:100%;box-sizing:border-box;overflow:hidden">
+      <span class="av">${p.name.slice(0, 1)}</span>
+      <span style="display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0;gap:3px">
+        <b style="font-size:15px">${p.name}</b>
+        <small data-prev="${p.name}" style="opacity:.65;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">…</small>
+      </span>
+      <span class="role" data-time="${p.name}" style="font-size:11.5px;opacity:.6;white-space:nowrap"></span>
+    </button>`).join('')}</div>`;
+  chatEl.querySelector('.x').addEventListener('click', closeChat);
+  chatEl.querySelectorAll('.person').forEach((b) => b.addEventListener('click', () => {
+    const person = PEOPLE.find((x) => x.name === b.dataset.name);
+    const room = ROOMS.find((r) => r.id === person.room);
+    if (room) focusRoom(room);
+    setTimeout(() => openChat(person), 350);
+  }));
+
+  const stamp = (ts) => {
+    const d = new Date(ts);
+    const today = new Date();
+    const sameDay = d.toDateString() === today.toDateString();
+    return sameDay ? d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  };
+
+  let failed = false;
+  await Promise.all(PEOPLE.map(async (p) => {
+    let last = null;
+    try {
+      const r = await fetch(`${API}/api/messages?room=${roomKeyOf(p)}&since=0&pin=${encodeURIComponent(SESSION_PIN)}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      const list = j.messages || [];
+      if (list.length) last = list[list.length - 1];
+    } catch (e) { failed = true; }
+    const local = (THREADS[p.name] || []);
+    const localLast = local.length ? { text: local[local.length - 1].text, ts: 0 } : null;
+    const prev = chatEl.querySelector(`[data-prev="${p.name}"]`);
+    const timeEl = chatEl.querySelector(`[data-time="${p.name}"]`);
+    if (prev) {
+      if (last) { prev.textContent = last.text; if (timeEl) timeEl.textContent = stamp(last.ts); }
+      else if (localLast) { prev.textContent = localLast.text; }
+      else { prev.textContent = 'لسه مفيش رسايل'; }
+    }
+    if (last && timeEl) timeEl.dataset.ts = last.ts;
+  }));
+
+  const box = chatEl.querySelector('#people');
+  if (box) {
+    const rows = [...box.querySelectorAll('.person')];
+    rows.sort((a, b) => Number(chatEl.querySelector(`[data-time="${b.dataset.name}"]`)?.dataset.ts || 0) - Number(chatEl.querySelector(`[data-time="${a.dataset.name}"]`)?.dataset.ts || 0));
+    rows.forEach((r) => box.appendChild(r));
+  }
+  if (failed) setConn('الاتصال واقف');
+}
+
+function closeChat() {
+  chatEl.classList.remove('open');
+  const mb1 = document.getElementById('msgbtn');
+  if (mb1) mb1.style.display = '';
+  chatWith = null;
+}
+
+function openChat(person) {
+  if (openRoom) closeSheet();
+  const mb0 = document.getElementById('msgbtn');
+  if (mb0) mb0.style.display = 'none';
+  chatOpenedAt = Date.now();
+  chatWith = person;
+  if (!THREADS[person.name]) THREADS[person.name] = [];
+  chatMsgs = THREADS[person.name];
+  chatEl.classList.add('open');
+  chatEl.innerHTML = `<header><b>${person.name}</b><small>${person.role}</small><button class="x" aria-label="اقفلي">×</button></header>
+    <div id="conn" style="display:none;padding:7px 14px;background:#7d1f1f;color:#fff;font:600 13px 'Cairo',sans-serif;text-align:center"></div>
+    <div id="msgs"></div>
+    <div style="display:flex;gap:8px;padding:0 12px 6px">
+      <button id="pic" style="flex:0 0 auto;background:rgba(255,255,255,.08);color:#dfe8f5;border:0;border-radius:10px;padding:8px 12px;font:600 13px 'Cairo',sans-serif">📷 صورة</button>
+      <button id="file" style="flex:0 0 auto;background:rgba(255,255,255,.08);color:#dfe8f5;border:0;border-radius:10px;padding:8px 12px;font:600 13px 'Cairo',sans-serif">📎 ملف</button>
+    </div>
+    <input type="file" id="fpic" accept="image/*" style="display:none">
+    <input type="file" id="ffile" style="display:none">
+    <div class="sendrow"><input type="text" id="msgtext" placeholder="اكتبي رسالتك…" autocomplete="off">
+    <button class="rec" id="rec" aria-label="سجلي فويس">●</button>
+    <button class="btn" id="send">ابعت</button></div>`;
+  chatEl.querySelector('.x').addEventListener('click', closeChat);
+  chatEl.querySelector('#send').addEventListener('click', sendText);
+  chatEl.querySelector('#msgtext').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendText(); });
+  chatEl.querySelector('#rec').addEventListener('click', toggleRec);
+  wireAttach();
+  renderMsgs();
+  serverPull(person);
+}
+
+function renderMsgs() {
+  const box = chatEl.querySelector('#msgs');
+  if (!box) return;
+  box.innerHTML = chatMsgs.map((m) => `<div class="m ${m.who === 'me' ? 'me' : 'them'}">${m.image ? `<img src="${gateUrl(m.image)}" alt="" style="display:block;max-width:100%;border-radius:10px;margin-bottom:6px">` : ''}${m.file ? `<a href="${gateUrl(m.file.url) || '#'}" target="_blank" rel="noopener" style="display:block;color:#cfe3ff;text-decoration:none;margin-bottom:6px">📎 ${m.file.name}${m.file.size ? ` · ${Math.round(m.file.size / 1024)} ك` : ''}</a>` : ''}${m.text}${m.audio ? `<audio controls src="${m.audio}" style="width:100%;margin-top:6px"></audio>` : ''}<span class="t">${m.at}${m.failed ? ' · مش مبعوتة' : ''}</span></div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function pushMsg(m) {
+  if (m && m.id && chatMsgs.some((x) => x.id === m.id)) return;
+  chatMsgs.push(m);
+  if (chatWith) {
+    THREADS[chatWith.name] = chatMsgs;
+    saveThreads();
+  }
+  renderMsgs();
+}
+
+async function serverPull(person) {
+  if (!person) return;
+  const room = roomKeyOf(person);
+  const since = LAST[person.name] || 0;
+  try {
+    const r = await fetch(`${API}/api/messages?room=${room}&since=${since}&pin=${encodeURIComponent(SESSION_PIN)}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    setConn('');
+    (j.messages || []).forEach((m) => {
+      if (m.ts > (LAST[person.name] || 0)) { LAST[person.name] = m.ts; saveLast(); }
+      if (seen.has(m.id)) return;
+      seen.add(m.id);
+      if (m.from === ME) return;
+      if (!chatWith || chatWith.name !== person.name) return;
+      pushMsg({ id: m.id, who: 'them', text: m.text || '', at: stampOf(m.ts), image: m.image || '', file: m.file || null });
+    });
+  } catch (e) {
+    setConn('الاتصال واقف');
+  }
+}
+
+function wireAttach() {
+  const pic = chatEl.querySelector('#pic');
+  const fil = chatEl.querySelector('#file');
+  const fpic = chatEl.querySelector('#fpic');
+  const ffile = chatEl.querySelector('#ffile');
+  if (!pic || !fil) return;
+  pic.addEventListener('click', () => fpic.click());
+  fil.addEventListener('click', () => ffile.click());
+  fpic.addEventListener('change', async () => { const f = fpic.files[0]; fpic.value = ''; if (f) await sendAttachment(f, true); });
+  ffile.addEventListener('change', async () => { const f = ffile.files[0]; ffile.value = ''; if (f) await sendAttachment(f, false); });
+}
+
+function shrinkImage(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 800;
+      const k = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+      const w = Math.max(1, Math.round((img.width || 1) * k));
+      const h = Math.max(1, Math.round((img.height || 1) * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      let q = 0.72;
+      let data = c.toDataURL('image/jpeg', q);
+      while (data.length > 300000 && q > 0.3) { q -= 0.15; data = c.toDataURL('image/jpeg', q); }
+      resolve(data);
+    };
+    img.onerror = () => resolve('');
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function sendAttachment(file, isImage) {
+  if (!chatWith) return;
+  const person = chatWith;
+  let payload = null;
+  let preview = '';
+  if (isImage) {
+    const dataUrl = await shrinkImage(file);
+    if (!dataUrl) { pushMsg({ who: 'them', text: 'الصورة مش راضية تتقري، جربي صورة تانية.', at: nowLabel() }); return; }
+    payload = { kind: 'image', name: file.name || 'photo.jpg', type: 'image/jpeg', data: dataUrl.split(',')[1] };
+    preview = dataUrl;
+  } else {
+    if (file.size > 150 * 1024) {
+      pushMsg({ who: 'them', text: 'الملف أكبر من ١٥٠ كيلو. ابعتهولي على واتساب وأنا أضيفه في الشغل.', at: nowLabel() });
+      return;
+    }
+    const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result || '')); fr.onerror = () => r(''); fr.readAsDataURL(file); });
+    if (!dataUrl) { pushMsg({ who: 'them', text: 'الملف مش راضية يتقري.', at: nowLabel() }); return; }
+    payload = { kind: 'file', name: file.name || 'ملف', type: file.type || 'application/octet-stream', size: file.size, data: dataUrl.split(',')[1] };
+  }
+  const id = 'a' + Date.now() + Math.random().toString(36).slice(2, 7);
+  const local = { id, who: 'me', text: isImage ? 'صورة' : (file.name || 'ملف'), at: nowLabel() };
+  if (isImage) local.image = preview; else local.file = { name: file.name, url: '', size: file.size };
+  pushMsg(local);
+  try {
+    const r = await fetch(`${API}/api/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room: roomKeyOf(person), from: ME, text: isImage ? 'صورة' : 'ملف', attach: payload, pin: SESSION_PIN }),
+    });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    setConn('');
+    (j.messages || []).forEach((m) => {
+      if (m.ts > (LAST[person.name] || 0)) { LAST[person.name] = m.ts; saveLast(); }
+      if (seen.has(m.id)) return;
+      seen.add(m.id);
+      if (m.from === ME) return;
+      if (chatWith && chatWith.name === person.name) pushMsg({ id: m.id, who: 'them', text: m.text || '', at: stampOf(m.ts) });
+    });
+  } catch (e) {
+    setConn('الاتصال واقف');
+    const mine = chatMsgs.find((x) => x.id === id);
+    if (mine) { mine.failed = true; renderMsgs(); }
+  }
+}
+
+async function sendText() {
+  const input = chatEl.querySelector('#msgtext');
+  const text = (input && input.value || '').trim();
+  if (!text || !chatWith) return;
+  input.value = '';
+  const person = chatWith;
+  const id = 'm' + Date.now() + Math.random().toString(36).slice(2, 7);
+  pushMsg({ id, who: 'me', text, at: nowLabel() });
+  try {
+    const r = await fetch(`${API}/api/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room: roomKeyOf(person), from: ME, text, pin: SESSION_PIN }),
+    });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    setConn('');
+    (j.messages || []).forEach((m) => {
+      if (m.ts > (LAST[person.name] || 0)) { LAST[person.name] = m.ts; saveLast(); }
+      if (seen.has(m.id)) return;
+      seen.add(m.id);
+      if (m.from === ME) return;
+      if (chatWith && chatWith.name === person.name) pushMsg({ id: m.id, who: 'them', text: m.text || '', at: stampOf(m.ts) });
+    });
+  } catch (e) {
+    setConn('الاتصال واقف');
+    const mine = chatMsgs.find((x) => x.id === id);
+    if (mine) { mine.failed = true; renderMsgs(); }
+  }
+}
+
+async function toggleRec() {
+  const btn = chatEl.querySelector('#rec');
+  if (!btn) return;
+  if (voice.on) {
+    if (voice.rec && voice.rec.state !== 'inactive') voice.rec.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const rec = new MediaRecorder(stream);
+    voice.chunks = [];
+    rec.ondataavailable = (e) => { if (e.data.size) voice.chunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      voice.on = false;
+      btn.classList.remove('on');
+      const blob = new Blob(voice.chunks, { type: rec.mimeType || 'audio/webm' });
+      pushMsg({ who: 'me', text: 'فويس نوت', at: nowLabel(), audio: URL.createObjectURL(blob) });
+    };
+    rec.start();
+    voice.rec = rec;
+    voice.on = true;
+    btn.classList.add('on');
+  } catch (e) {
+    pushMsg({ who: 'them', text: 'مش قادر أسجل صوت من المتصفح ده.', at: nowLabel() });
+  }
+}
+
+document.getElementById('msgbtn').addEventListener('click', () => {
+  if (chatEl.classList.contains('open')) { closeChat(); return; }
+  openPeople();
+});
+
+/* ---------- زرار الإضافة ---------- */
+const addBtn = document.createElement('button');
+addBtn.id = 'addbtn';
+addBtn.setAttribute('aria-label', 'إضافة');
+addBtn.textContent = '+';
+addBtn.style.cssText = 'position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:14px;width:52px;height:52px;border:0;border-radius:50%;background:#2f6df6;color:#fff;font-size:30px;line-height:1;box-shadow:0 10px 24px #0007;z-index:7;display:none';
+document.body.appendChild(addBtn);
+
+const addBox = document.createElement('div');
+addBox.id = 'addbox';
+addBox.style.cssText = 'position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:14px;right:14px;max-width:520px;margin-inline:auto;background:#0d1a2b;border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px rgb(96 178 255 / .3),0 18px 40px #0009;z-index:8;display:none';
+document.body.appendChild(addBox);
+
+const ROOM_CHOICES = ROOMS.map((r) => ({ id: r.id, name: r.name.replace('غرفة ', '') }));
+
+function addForm(kind) {
+  const opts = ROOM_CHOICES.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
+  const inp = 'width:100%;min-height:44px;border:0;border-radius:12px;background:#16243a;color:#eaf3ff;padding:0 12px;font:inherit;box-sizing:border-box';
+  const lbl = 'display:block;font-size:12.5px;color:#9fb4d0;margin:8px 0 4px';
+  return kind === 'task'
+    ? `<div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">مهمة جديدة</b><button data-close="1" style="margin-inline-start:auto;border:0;background:none;color:#8fa6c4;font-size:22px">×</button></div>
+       <label style="${lbl}">اسم الشغل</label><input id="atitle" style="${inp}" placeholder="مثال: بوستر الأصالة">
+       <label style="${lbl}">الغرفة</label><select id="aroom" style="${inp}">${opts}</select>
+       <label style="${lbl}">الوقت الفاضل (بالدقايق، اختياري)</label><input id="amin" style="${inp}" inputmode="numeric" placeholder="120">
+       <button id="asave" class="btn" style="width:100%;margin-top:12px">ضيفي المهمة</button>
+       <p id="aerr" style="color:#ff9b9b;font-size:12.5px;margin:8px 0 0"></p>`
+    : `<div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">شخص جديد</b><button data-close="1" style="margin-inline-start:auto;border:0;background:none;color:#8fa6c4;font-size:22px">×</button></div>
+       <label style="${lbl}">الاسم</label><input id="aname" style="${inp}" placeholder="اسمه إيه؟">
+       <label style="${lbl}">شغله إيه؟</label><input id="arole" style="${inp}" placeholder="مثال: المونتاج">
+       <label style="${lbl}">غرفته</label><select id="aroom" style="${inp}">${opts}</select>
+       <button id="asave" class="btn" style="width:100%;margin-top:12px">ضيفي الشخص</button>
+       <p id="aerr" style="color:#ff9b9b;font-size:12.5px;margin:8px 0 0"></p>`;
+}
+
+function openAdd(kind) {
+  addBox.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:10px">
+      <button data-kind="task" style="flex:1;border:0;border-radius:12px;padding:10px;font:600 13px 'Cairo',sans-serif;background:${kind === 'task' ? '#2f6df6' : 'rgba(255,255,255,.08)'};color:#fff">إضافة شغل</button>
+      <button data-kind="person" style="flex:1;border:0;border-radius:12px;padding:10px;font:600 13px 'Cairo',sans-serif;background:${kind === 'person' ? '#2f6df6' : 'rgba(255,255,255,.08)'};color:#fff">إضافة شخص</button>
+    </div>${addForm(kind)}`;
+  addBox.style.display = 'block';
+  addBox.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => openAdd(b.dataset.kind)));
+  addBox.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { addBox.style.display = 'none'; }));
+  const save = addBox.querySelector('#asave');
+  save.addEventListener('click', async () => {
+    const err = addBox.querySelector('#aerr');
+    const room = (addBox.querySelector('#aroom') || {}).value || '';
+    const body = kind === 'task'
+      ? { type: 'task', room, title: ((addBox.querySelector('#atitle') || {}).value || '').trim(), minutes: Number(((addBox.querySelector('#amin') || {}).value || '0')) }
+      : { type: 'person', room, name: ((addBox.querySelector('#aname') || {}).value || '').trim(), role: ((addBox.querySelector('#arole') || {}).value || '').trim() };
+    if (kind === 'task' && !body.title) { if (err) err.textContent = 'اكتبي اسم الشغل.'; return; }
+    if (kind === 'person' && !body.name) { if (err) err.textContent = 'اكتبي الاسم.'; return; }
+    save.disabled = true;
+    try {
+      const r = await fetch(`${DATA_API}/api/extra`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('http ' + r.status);
+      await loadExtra();
+      refresh();
+      addBox.style.display = 'none';
+    } catch (e) {
+      if (err) err.textContent = 'السيرفر مش راضي، جربي تاني.';
+    } finally { save.disabled = false; }
+  });
+}
+
+addBtn.addEventListener('click', () => {
+  if (addBox.style.display === 'block') { addBox.style.display = 'none'; return; }
+  openAdd('task');
+});
+setInterval(() => { if (chatWith) serverPull(chatWith); }, 18000);
+
+/* ---------- شريط الغرف ---------- */
+const roomsBar = document.getElementById('rooms');
+function buildBar() {
+  roomsBar.innerHTML = `<button data-overview="1">نظرة عامة</button>` + ROOMS.map((r) => `<button data-room="${r.id}">${r.name.replace('غرفة ', '')}</button>`).join('');
+  roomsBar.querySelector('[data-overview]').addEventListener('click', () => { markBar(roomsBar.querySelector('[data-overview]')); overview(); });
+  roomsBar.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => {
+    const room = ROOMS.find((r) => r.id === b.dataset.room);
+    if (!room) return;
+    markBar(b);
+    focusRoom(room);
+  }));
+}
+function markBar(btn) {
+  roomsBar.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === btn));
+}
+buildBar();
+markBar(roomsBar.querySelector('[data-overview]'));
+
+/* ---------- buttons ---------- */
+document.getElementById('enter').addEventListener('click', () => {
+  document.getElementById('intro').classList.add('hide');
+  const ab = document.getElementById('addbtn');
+  if (ab) ab.style.display = 'block';
+  lobby.visible = false;
+  markBar(roomsBar.querySelector('[data-overview]'));
+  overview();
+});
+document.getElementById('tour').addEventListener('click', () => {
+  const index = openRoom ? (ROOMS.indexOf(openRoom) + 1) % ROOMS.length : 0;
+  focusRoom(ROOMS[index]);
+});
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const k = 1 - Math.pow(0.001, dt);
+  view.yaw += (goal.yaw - view.yaw) * k;
+  view.pitch += (goal.pitch - view.pitch) * k;
+  view.x += (goal.x - view.x) * k;
+  view.y += (goal.y - view.y) * k;
+  view.z += (goal.z - view.z) * k;
+  applyCamera();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+applyCamera();
+frame();
+load();
+setInterval(load, 20000);
+</script>
+</body>
+</html>
