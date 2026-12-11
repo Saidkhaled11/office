@@ -83,6 +83,23 @@
   #sceneBar { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); right: 12px; left: 12px; display: flex; gap: 8px; }
   #sceneBar .btn { flex: 1 1 0; }
   #scene:not([hidden]) ~ #addbtn { display: none; }
+  #sceneStage { position: absolute; inset: 0; touch-action: none; transform-origin: 50% 50%; transition: transform .18s ease-out; }
+  #sceneStage img#sceneImg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #scene .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 50%; background: #0f1c2ed9; color: #eaf3ff; font-size: 20px; line-height: 1; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .45); cursor: pointer; z-index: 2; }
+  #scene .nav.prev { right: 10px; }
+  #scene .nav.next { left: 10px; }
+  #scene .nav[hidden] { display: none; }
+  #sceneDots { position: absolute; bottom: calc(74px + env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; gap: 6px; justify-content: center; z-index: 2; }
+  #sceneDots i { width: 6px; height: 6px; border-radius: 50%; background: #ffffff66; display: block; }
+  #sceneDots i.on { background: #5cb6ff; width: 18px; border-radius: 3px; }
+  #meFrame { position: absolute; width: 56px; height: 56px; border-radius: 14px; border: 2px solid #e6c68b; background: #0f1c2e; box-shadow: 0 6px 18px #0009; overflow: hidden; transform: translate(50%, -50%); }
+  #meFrame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #top { position: fixed; inset: 0; z-index: 6; background: #0b1524; }
+  #top[hidden] { display: none; }
+  #top img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #topPills { position: absolute; inset: 0; pointer-events: none; }
+  .rpill { position: absolute; transform: translate(50%, -50%); background: #0f1c2ee6; color: #eaf3ff; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .55); pointer-events: auto; cursor: pointer; white-space: nowrap; }
+  #top:not([hidden]) ~ #addbtn { display: none; }
   #sheet {
     position: fixed; left: 10px; right: 10px; margin-inline: auto;
     width: auto; max-width: 560px; box-sizing: border-box;
@@ -190,10 +207,18 @@
 </div>
 
 <div id="scene" hidden>
-  <img id="sceneImg" alt="">
-  <div id="scenePills"></div>
-  <div class="stop"><span class="ttl" id="sceneTitle">الغرفة</span><button id="sceneBack">رجوع للمكتب</button></div>
+  <div id="sceneStage"><img id="sceneImg" alt=""><div id="scenePills"></div><div id="meFrame"><img id="mePhoto" alt="صورتك"></div></div>
+  <div class="stop"><span class="ttl" id="sceneTitle">الغرفة</span><button id="sceneBack">المكتب من فوق</button></div>
+  <button class="nav prev" id="scenePrev" aria-label="زاوية قبل">‹</button>
+  <button class="nav next" id="sceneNext" aria-label="زاوية بعد">›</button>
+  <div id="sceneDots"></div>
   <div id="sceneBar"><button class="btn" id="sceneWork">شغل الغرفة</button><button class="btn ghost" id="sceneChat">كلّمه</button></div>
+</div>
+
+<div id="top" hidden>
+  <img id="topImg" alt="">
+  <div id="topPills"></div>
+  <div class="stop"><span class="ttl">المكتب من فوق</span><button id="topBack">رجوع</button></div>
 </div>
 
 <div id="sheet" aria-live="polite"></div>
@@ -1192,26 +1217,82 @@ addBtn.addEventListener('click', () => {
 setInterval(() => { if (chatWith) serverPull(chatWith); }, 18000);
 
 /* ---------- مشاهد الغرف الواقعية ---------- */
+const SCENE_URL = (id) => `${API}/api/scene/${id}`;
 const SCENES = {
-  design: {
-    title: 'غرفة التصميم',
-    src: `${API}/api/scene/design`,
-    people: [{ name: 'محمود', role: 'تصميم', x: 33, y: 30 }],
-  },
+  design: { title: 'غرفة التصميم', who: 'محمود', views: [
+    { id: 'design', people: [{ name: 'محمود', role: 'تصميم', x: 27, y: 26 }], me: { x: 87, y: 17 } },
+    { id: 'design-b', people: [], me: { x: 86, y: 15 } },
+  ] },
+  video: { title: 'غرفة الفيديو', who: 'عبد الله', views: [
+    { id: 'video', people: [{ name: 'عبد الله', role: 'فيديو', x: 48, y: 28 }], me: { x: 88, y: 15 } },
+    { id: 'video-b', people: [], me: { x: 86, y: 15 } },
+  ] },
+  code: { title: 'غرفة البرمجة', who: 'حسام', views: [
+    { id: 'code', people: [{ name: 'حسام', role: 'برمجة', x: 48, y: 28 }], me: { x: 88, y: 15 } },
+    { id: 'code-b', people: [], me: { x: 86, y: 15 } },
+  ] },
+  accounting: { title: 'غرفة المحاسبة', who: null, views: [
+    { id: 'acct', people: [], me: { x: 88, y: 15 } },
+    { id: 'acct-b', people: [], me: { x: 86, y: 15 } },
+  ] },
+  homework: { title: 'غرفة الواجبات', who: 'سلمى', views: [
+    { id: 'hw', people: [{ name: 'سلمى', role: 'واجبات', x: 48, y: 28 }], me: { x: 88, y: 15 } },
+    { id: 'hw-b', people: [], me: { x: 86, y: 15 } },
+  ] },
+  accounts: { title: 'غرفة الحسابات', who: 'خالد', views: [
+    { id: 'acc', people: [{ name: 'خالد', role: 'حسابات', x: 48, y: 28 }], me: { x: 88, y: 15 } },
+    { id: 'acc-b', people: [], me: { x: 86, y: 15 } },
+  ] },
 };
-let sceneRoom = null;
+const TOP_ROOMS = [
+  { id: 'accounts', name: 'الحسابات', x: 23, y: 13 },
+  { id: 'homework', name: 'الواجبات', x: 23, y: 42 },
+  { id: 'accounting', name: 'المحاسبة', x: 23, y: 67 },
+  { id: 'design', name: 'التصميم', x: 73, y: 13 },
+  { id: 'video', name: 'الفيديو', x: 73, y: 42 },
+  { id: 'code', name: 'البرمجة', x: 73, y: 67 },
+];
+let sceneId = null, sceneView = 0, sceneRoom = null;
+let zoom = 1, panX = 0, panY = 0;
 const sceneEl = document.getElementById('scene');
+const stageEl = document.getElementById('sceneStage');
+
+function applyZoom() {
+  stageEl.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+}
+function resetZoom() { zoom = 1; panX = 0; panY = 0; applyZoom(); }
+
+function renderView() {
+  const sc = SCENES[sceneId];
+  if (!sc) return;
+  const v = sc.views[sceneView];
+  document.getElementById('sceneImg').src = SCENE_URL(v.id);
+  document.getElementById('sceneTitle').textContent = sc.title;
+  const pills = document.getElementById('scenePills');
+  pills.innerHTML = (v.people || []).map((p) => `<div class="spill" data-name="${p.name}" style="right:${100 - p.x}%;top:${p.y}%">${p.name}<i>${p.role}</i></div>`).join('');
+  pills.querySelectorAll('.spill').forEach((el) => el.addEventListener('click', () => {
+    const person = PEOPLE.find((x) => x.name === el.dataset.name);
+    if (person) { closeScene(); openChat(person); }
+  }));
+  const me = v.me || { x: 88, y: 15 };
+  document.getElementById('mePhoto').src = SCENE_URL('me');
+  const fr = document.getElementById('meFrame');
+  fr.style.right = `${100 - me.x}%`;
+  fr.style.top = `${me.y}%`;
+  const dots = document.getElementById('sceneDots');
+  dots.innerHTML = sc.views.map((_, i) => `<i class="${i === sceneView ? 'on' : ''}"></i>`).join('');
+  const multi = sc.views.length > 1;
+  document.getElementById('scenePrev').hidden = !multi;
+  document.getElementById('sceneNext').hidden = !multi;
+  resetZoom();
+}
 function openScene(id) {
   const sc = SCENES[id];
   if (!sc) return false;
+  sceneId = id;
+  sceneView = 0;
   sceneRoom = ROOMS.find((r) => r.id === id) || null;
-  document.getElementById('sceneImg').src = sc.src;
-  document.getElementById('sceneTitle').textContent = sc.title;
-  document.getElementById('scenePills').innerHTML = sc.people.map((p) => `<div class="spill" data-name="${p.name}" style="right:${100 - p.x}%;top:${p.y}%">${p.name}<i>${p.role}</i></div>`).join('');
-  document.getElementById('scenePills').querySelectorAll('.spill').forEach((el) => el.addEventListener('click', () => {
-    const person = PEOPLE.find((x) => x.name === el.dataset.name);
-    if (person) openChat(person);
-  }));
+  renderView();
   sceneEl.hidden = false;
   const ab = document.getElementById('addbtn');
   if (ab) ab.style.display = 'none';
@@ -1221,16 +1302,88 @@ function closeScene() {
   sceneEl.hidden = true;
   const ab = document.getElementById('addbtn');
   if (ab) ab.style.display = 'block';
+  resetZoom();
 }
-document.getElementById('sceneBack').addEventListener('click', () => { closeScene(); overview(); markBar(roomsBar.querySelector('[data-overview]')); });
+function stepView(dir) {
+  const sc = SCENES[sceneId];
+  if (!sc) return;
+  sceneView = (sceneView + dir + sc.views.length) % sc.views.length;
+  renderView();
+}
+document.getElementById('scenePrev').addEventListener('click', () => stepView(-1));
+document.getElementById('sceneNext').addEventListener('click', () => stepView(1));
+document.getElementById('sceneBack').addEventListener('click', () => { closeScene(); openTop(); });
 document.getElementById('sceneWork').addEventListener('click', () => { const r = sceneRoom; closeScene(); if (r) focusRoom(r); });
-document.getElementById('sceneChat').addEventListener('click', () => { const sc = sceneRoom && SCENES[sceneRoom.id]; const p = sc && PEOPLE.find((x) => x.name === sc.people[0].name); if (p) { closeScene(); openChat(p); } });
+document.getElementById('sceneChat').addEventListener('click', () => {
+  const sc = SCENES[sceneId];
+  const p = sc && sc.who && PEOPLE.find((x) => x.name === sc.who);
+  if (p) { closeScene(); openChat(p); }
+});
 
-/* ---------- شريط الغرف ---------- */
+/* pinch + wheel zoom inside a room */
+(function () {
+  let startDist = 0, startZoom = 1, dragging = false, lastX = 0, lastY = 0, moved = 0;
+  const pts = new Map();
+  const dist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+  stageEl.addEventListener('pointerdown', (e) => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { startDist = dist(); startZoom = zoom; }
+    if (pts.size === 1) { dragging = true; lastX = e.clientX; lastY = e.clientY; moved = 0; }
+  });
+  stageEl.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      const d = dist();
+      if (startDist > 0) { zoom = Math.min(4, Math.max(1, startZoom * (d / startDist))); applyZoom(); }
+    } else if (dragging && zoom > 1) {
+      panX += e.clientX - lastX; panY += e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY; moved += 1; applyZoom();
+    }
+  });
+  const up = (e) => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) startDist = 0;
+    if (pts.size === 0) { dragging = false; if (zoom <= 1.02) resetZoom(); }
+  };
+  stageEl.addEventListener('pointerup', up);
+  stageEl.addEventListener('pointercancel', up);
+  stageEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom = Math.min(4, Math.max(1, zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+    if (zoom <= 1.02) { panX = 0; panY = 0; }
+    applyZoom();
+  }, { passive: false });
+  stageEl.addEventListener('dblclick', () => { if (zoom > 1) resetZoom(); else { zoom = 2; applyZoom(); } });
+})();
+
+/* ---------- المكتب من فوق ---------- */
+const topEl = document.getElementById('top');
+function openTop() {
+  document.getElementById('topImg').src = SCENE_URL('top');
+  document.getElementById('topPills').innerHTML = TOP_ROOMS.map((r) => `<div class="rpill" data-room="${r.id}" style="right:${100 - r.x}%;top:${r.y}%">${r.name}</div>`).join('');
+  document.getElementById('topPills').querySelectorAll('.rpill').forEach((el) => el.addEventListener('click', () => {
+    topEl.hidden = true;
+    const ab = document.getElementById('addbtn');
+    if (ab) ab.style.display = 'block';
+    openScene(el.dataset.room);
+  }));
+  topEl.hidden = false;
+  const ab = document.getElementById('addbtn');
+  if (ab) ab.style.display = 'none';
+}
+function closeTop() {
+  topEl.hidden = true;
+  const ab = document.getElementById('addbtn');
+  if (ab) ab.style.display = 'block';
+}
+document.getElementById('topBack').addEventListener('click', () => { closeTop(); overview(); markBar(roomsBar.querySelector('[data-overview]')); });
+
+/* ---------- شريط الغرف ---------- *//* ---------- شريط الغرف ---------- */
 const roomsBar = document.getElementById('rooms');
 function buildBar() {
   roomsBar.innerHTML = `<button data-overview="1">نظرة عامة</button>` + ROOMS.map((r) => `<button data-room="${r.id}">${r.name.replace('غرفة ', '')}</button>`).join('');
-  roomsBar.querySelector('[data-overview]').addEventListener('click', () => { markBar(roomsBar.querySelector('[data-overview]')); overview(); });
+  roomsBar.querySelector('[data-overview]').addEventListener('click', () => { markBar(roomsBar.querySelector('[data-overview]')); openTop(); });
   roomsBar.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => {
     const room = ROOMS.find((r) => r.id === b.dataset.room);
     if (!room) return;
