@@ -1,0 +1,36 @@
+{
+ "nodes": {
+  "design": {
+   "type": "Collection",
+   "children": []
+  },
+  "video": {
+   "type": "Collection",
+   "children": []
+  },
+  "code": {
+   "type": "Collection",
+   "children": []
+  },
+  "accounting": {
+   "type": "Collection",
+   "children": []
+  },
+  "homework": {
+   "type": "Collection",
+   "children": []
+  },
+  "cash": {
+   "type": "Collection",
+   "children": []
+  },
+  "income": {
+   "type": "Collection",
+   "children": []
+  },
+  "dues": {
+   "type": "Collection",
+   "children": []
+  }
+ }
+}
