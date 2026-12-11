@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v85*/
+/*BUILD=v86*/
 (function(){try{
-  var B='v85';
+  var B='v86';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -1668,17 +1668,17 @@ function box(w, h, d, color, x, y, z, rough) {
 
 function build() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xefe6d8);
-  scene.fog = new THREE.Fog(0xefe6d8, 16, 34);
+  scene.background = new THREE.Color(0xf3e8d8);
+  scene.fog = new THREE.Fog(0xf3e8d8, 14, 40);
 
   camera = new THREE.PerspectiveCamera(fov, cv.clientWidth / cv.clientHeight, 0.1, 120);
   camera.position.set(pos.x, 1.62, pos.z);
 
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xc9b291, 1.05));
-  const sun = new THREE.DirectionalLight(0xfff1d8, 0.85);
+  scene.add(new THREE.HemisphereLight(0xfff4e2, 0xcaa877, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff0d4, 1.15);
   sun.position.set(6, 10, 4);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xf7e6cc, 0.35);
+  const fill = new THREE.DirectionalLight(0xf7e6cc, 0.5);
   fill.position.set(-6, 6, -6);
   scene.add(fill);
 
@@ -1692,7 +1692,7 @@ function build() {
 
   const runner = new THREE.Mesh(
     new THREE.PlaneGeometry(2.6, 32),
-    new THREE.MeshStandardMaterial({ color: 0xb98b5e, roughness: 0.9 })
+    new THREE.MeshStandardMaterial({ color: 0xa8764a, roughness: 0.9 })
   );
   runner.rotation.x = -Math.PI / 2;
   runner.position.y = 0.01;
@@ -1706,6 +1706,22 @@ function build() {
   scene.add(box(6.4, 3.2, 0.24, 0xf3e7d4, 0, 1.6, -16.9));
   scene.add(box(6.4, 3.2, 0.24, 0xf3e7d4, 0, 1.6, 16.9));
 
+  // ceiling, so the corridor reads as a room
+  const ceil = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 34),
+    new THREE.MeshStandardMaterial({ color: 0xfaf1e2, roughness: 0.95 })
+  );
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = 3.2;
+  scene.add(ceil);
+  // warm ceiling light strips for depth
+  for (let z = -15; z <= 15; z += 6) {
+    const strip = box(0.9, 0.04, 0.22, 0xfff8ec, 0, 3.16, z);
+    strip.material.emissive = new THREE.Color(0xfff4e0);
+    strip.material.emissiveIntensity = 0.9;
+    scene.add(strip);
+  }
+
   // entrance plaque over the far wall
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(2.4, 0.8),
@@ -1716,8 +1732,16 @@ function build() {
 
   for (const d of DOORS) {
     const x = d.side * 3.06;
-    // door recess
-    scene.add(box(0.1, 2.4, 2.2, 0xe7d8bf, x - d.side * 0.02, 1.2, d.z));
+    // door frame + wooden door panel
+    scene.add(box(0.12, 2.5, 2.3, 0x8a5f3c, x - d.side * 0.02, 1.25, d.z));
+    scene.add(box(0.1, 2.2, 1.9, 0xc9a173, x - d.side * 0.06, 1.1, d.z));
+    scene.add(box(0.1, 0.06, 1.9, 0x9c7449, x - d.side * 0.09, 1.1, d.z));
+    const knob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.4, metalness: 0.6 })
+    );
+    knob.position.set(x - d.side * 0.14, 1.05, d.z + 0.72);
+    scene.add(knob);
     // name plate beside the door
     const p = new THREE.Mesh(
       new THREE.PlaneGeometry(1.7, 0.56),
