@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v80*/
+/*BUILD=v81*/
 (function(){try{
-  var B='v80';
+  var B='v81';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -272,6 +272,12 @@ html, body { background: #efe6d8 !important; color: #2f261d !important; }
 #intro p { color: #4a3c2d !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.7 !important; }
 #intro .btn { background: #a86f3f !important; color: #fff8ee !important; font-weight: 700 !important; font-size: 15.5px !important; min-height: 46px !important; border-radius: 14px !important; }
 #stage { display: none !important; }
+
+body:has(#intro:not(.hide)) #rooms { display: none !important; }
+body:has(#intro:not(.hide)) .msgbtn, body:has(#intro:not(.hide)) #addbtn { display: none !important; }
+#sceneBack { background: #fffcf6 !important; color: #2f261d !important; box-shadow: 0 3px 10px #6d5a4529, inset 0 0 0 1px #e0d2bd !important; font-weight: 700 !important; }
+#sceneChat { background: #a86f3f !important; color: #fff8ee !important; }
+#sceneWork { background: #a86f3f !important; color: #fff8ee !important; }
 </style>
 </head>
 <body>
