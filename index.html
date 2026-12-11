@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v83*/
+/*BUILD=v85*/
 (function(){try{
-  var B='v83';
+  var B='v85';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -284,7 +284,7 @@ body:has(#intro:not(.hide)) .msgbtn, body:has(#intro:not(.hide)) #addbtn { displ
 #sceneImg { background: #efe6d8 !important; }
 #top { background: #efe6d8 !important; }
 
-#walkBtn {
+#top #walkBtn {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(104px + env(safe-area-inset-bottom));
   background: #a86f3f !important; color: #fff8ee !important;
@@ -1631,9 +1631,9 @@ let renderer = null;
 let scene = null;
 let camera = null;
 let clock = null;
-let yaw = Math.PI;
+let yaw = 0;
 let pitch = -0.02;
-let fov = 56;
+let fov = 66;
 let running = false;
 let last = 0;
 const vel = { x: 0, z: 0 };
@@ -1813,7 +1813,7 @@ function open() {
     if (!renderer) build();
     layer.hidden = false;
     resize();
-    pos.x = 0; pos.z = 12.5; yaw = Math.PI; pitch = -0.02; fov = 56;
+    pos.x = 0; pos.z = 13.5; yaw = 0; pitch = -0.02; fov = 66;
     stick.x = 0; stick.y = 0; vel.x = 0; vel.z = 0;
     knob.style.transform = 'translate(0px, 0px)';
     camera.fov = fov; camera.updateProjectionMatrix();
@@ -1893,7 +1893,7 @@ cv.addEventListener('pointercancel', () => { lookId = null; });
 // pinch to zoom
 const pts = new Map();
 let pinchStart = 0;
-let pinchStartFov = 56;
+let pinchStartFov = 66;
 cv.addEventListener('pointerdown', (e) => {
   pts.set(e.pointerId, e);
   if (pts.size === 2) { pinchStart = pinchDist(); pinchStartFov = fov; }
@@ -1903,7 +1903,7 @@ cv.addEventListener('pointermove', (e) => {
   pts.set(e.pointerId, e);
   if (pts.size === 2 && pinchStart) {
     const d = pinchDist();
-    fov = Math.max(32, Math.min(68, pinchStartFov * (pinchStart / d)));
+    fov = Math.max(40, Math.min(84, pinchStartFov * (pinchStart / d)));
     if (camera) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
 });
