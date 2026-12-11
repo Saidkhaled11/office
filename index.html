@@ -82,6 +82,7 @@
   .spill i { font-style: normal; color: #6fc0ff; font-size: 11px; font-weight: 400; margin-inline-start: 5px; }
   #sceneBar { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); right: 12px; left: 12px; display: flex; gap: 8px; }
   #sceneBar .btn { flex: 1 1 0; }
+  #scene:not([hidden]) ~ #addbtn { display: none; }
   #sheet {
     position: fixed; left: 10px; right: 10px; margin-inline: auto;
     width: auto; max-width: 560px; box-sizing: border-box;
@@ -1195,7 +1196,7 @@ const SCENES = {
   design: {
     title: 'غرفة التصميم',
     src: `${API}/api/scene/design`,
-    people: [{ name: 'محمود', role: 'تصميم', x: 31, y: 33 }],
+    people: [{ name: 'محمود', role: 'تصميم', x: 33, y: 30 }],
   },
 };
 let sceneRoom = null;
