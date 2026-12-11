@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v76*/
+/*BUILD=v77*/
 (function(){try{
-  var B='v76';
+  var B='v77';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -191,13 +191,12 @@
   .msgbtn { position: fixed; bottom: calc(102px + env(safe-area-inset-bottom)); left: 12px; z-index: 6; }
   #rooms {
     position: fixed; top: calc(58px + env(safe-area-inset-top)); right: 0; left: 0; z-index: 5;
-    display: flex; gap: 7px; overflow-x: auto; padding: 4px 14px 8px;
-    scroll-padding-inline: 14px; scroll-snap-type: x proximity;
+    display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 4px 12px 8px;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   #rooms::-webkit-scrollbar { display: none; }
   #rooms button {
-    flex: 0 0 auto; min-height: 34px; padding: 0 12px; border-radius: 999px; scroll-snap-align: center;
+    flex: 0 0 auto; min-height: 31px; padding: 0 11px; border-radius: 999px;
     border: 0; font-family: inherit; font-size: 12.5px; font-weight: 600;
     background: #16243a; color: #cfe0f6; box-shadow: inset 0 0 0 1px rgb(96 178 255 / .28);
   }
@@ -1355,7 +1354,7 @@ function renderView() {
   pills.innerHTML = (v.people || []).map((p) => `<div class="spill" data-name="${p.name}" style="right:${100 - p.x}%;top:${p.y}%">${p.name}<i>${p.role}</i></div>`).join('');
   pills.querySelectorAll('.spill').forEach((el) => el.addEventListener('click', () => {
     const person = PEOPLE.find((x) => x.name === el.dataset.name);
-    if (person) { closeScene(); openChat(person); }
+    if (person) { closeScene(); openTop(); openChat(person); }
   }));
   const sign = v.sign || { x: 50, y: 11 };
   const sgn = document.getElementById('sceneSign');
@@ -1497,7 +1496,7 @@ document.getElementById('enter').addEventListener('click', () => {
   if (bt) bt.style.display = 'none';
   lobby.visible = false;
   markBar(roomsBar.querySelector('[data-overview]'));
-  overview();
+  openTop();
 });
 document.getElementById('tour').addEventListener('click', () => {
   const index = openRoom ? (ROOMS.indexOf(openRoom) + 1) % ROOMS.length : 0;
