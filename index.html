@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v75*/
+/*BUILD=v76*/
 (function(){try{
-  var B='v75';
+  var B='v76';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -244,6 +244,18 @@ html, body { background: #efe6d8 !important; color: #2f261d !important; }
 #top { background: #efe6d8 !important; color: #2f261d !important; }
 #top h2, #top b, #top p { color: #2f261d !important; }
 #top button { background: #fffcf6 !important; color: #2f261d !important; box-shadow: inset 0 0 0 1px #e2d5c2 !important; font-weight: 700 !important; }
+
+/* warm: scene + top-view pills and plaque */
+.rpill, .spill { background: #fffcf6ee !important; color: #2f261d !important; box-shadow: 0 3px 10px #6d5a4529, inset 0 0 0 1px #e0d2bd !important; font-weight: 700 !important; }
+.spill i { color: #8a7358 !important; font-weight: 700 !important; }
+.sign, .sign.big { background: linear-gradient(180deg, #fffaf2 0%, #f0e4cf 45%, #fbf4e8 55%, #e6d6bd 100%) !important; border: 1px solid #c9b291 !important; color: #3a2f26 !important; box-shadow: 0 8px 18px #6d5a4540, inset 0 1px 0 #fffdf8 !important; }
+.sign b { color: #3a2f26 !important; }
+.sign i { color: #8a7358 !important; font-weight: 700 !important; }
+.stop .ttl, #sceneTitle { background: #fffcf6 !important; color: #2f261d !important; box-shadow: inset 0 0 0 1px #e2d5c2 !important; font-weight: 700 !important; }
+#scenePrev, #sceneNext { background: #fffcf6 !important; color: #2f261d !important; box-shadow: inset 0 0 0 1px #e2d5c2 !important; }
+#sceneDots i { background: #6d5a45 !important; }
+#sceneDots i.on { background: #a86f3f !important; }
+#meFrame { border-color: #fffcf6 !important; }
 </style>
 </head>
 <body>
