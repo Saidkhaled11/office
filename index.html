@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v96*/
+/*BUILD=v97*/
 (function(){try{
-  var B='v96';
+  var B='v97';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -154,6 +154,7 @@
   .total.sum b { color: #8ee0c2; }
   .gate { display: grid; gap: 8px; }
   .gate p { margin: 0; font-size: 13px; line-height: 1.6; color: #cfe0f6; }
+  .gate .hint2 { font-size: 11.5px; line-height: 1.5; color: #8a7358; }
   .pin {
     width: 100%; min-height: 46px; border: 0; border-radius: 12px;
     background: #16243a; color: #eaf3ff; text-align: center;
@@ -892,16 +893,11 @@ async function hashPin(pin) {
 try { pinHash = localStorage.getItem(PIN_KEY); } catch (e) { pinHash = null; }
 
 function gateBody() {
-  return pinHash
-    ? `<div class="gate"><p>غرفة الحسابات مقفولة. اكتبي الكود اللي عملتيه.</p>
+  return `<div class="gate"><p>غرفة الحسابات مقفولة. اكتبي الكود اللي عملتيه.</p>
         <input class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" id="pin1" aria-label="كود غرفة الحسابات">
         <p class="err" id="err"></p>
-        <button class="btn" data-gate="ask">افتحي الغرفة</button></div>`
-    : `<div class="gate"><p>أول مرة: اختاري أربع أرقام لغرفة الحسابات وأكديها. الكود بيتحفظ مشفّر على السيرفر، وبيفتح الغرفة من أي جهاز تكتبيه فيه.</p>
-        <input class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="الكود" id="pin1" aria-label="الكود">
-        <input class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="تأكيد الكود" id="pin2" aria-label="تأكيد الكود">
-        <p class="err" id="err"></p>
-        <button class="btn" data-gate="set">احفظي الكود</button></div>`;
+        <button class="btn" data-gate="ask">افتحي الغرفة</button>
+        <p class="hint2">أول مرة؟ اكتبي أربع أرقام، وهي اللي هتفتح الغرفة بعد كده.</p></div>`;
 }
 
 async function gateSubmit() {
@@ -912,16 +908,6 @@ async function gateSubmit() {
   const clean = (v) => String(v || '').replace(/[^0-9]/g, '').slice(0, 4);
   const a = clean(one);
   if (a.length !== 4) { if (err) err.textContent = 'الكود أربع أرقام.'; return; }
-  if (two !== undefined) {
-    if (a !== clean(two)) { if (err) err.textContent = 'الكودين مش زي بعض.'; return; }
-    const r = await fetch(`${DATA_API}/api/pin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: a }),
-    });
-    if (r.status === 403) { if (err) err.textContent = 'الكود متسجل قبل كده على السيرفر. اكتبيه في خانة واحدة.'; return; }
-    if (!r.ok) { if (err) err.textContent = 'السيرفر مش راضي يحفظ الكود، جربي تاني.'; return; }
-  }
   let ok = await loadMoney(a);
   if (!ok) {
     const reg = await fetch(`${DATA_API}/api/pin`, {
@@ -1975,4 +1961,4 @@ if (walkBtnEl) walkBtnEl.addEventListener('click', () => open());
 
 </script>
 </body>
-</html>
+  </html>
