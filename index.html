@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v94*/
+/*BUILD=v95*/
 (function(){try{
-  var B='v94';
+  var B='v95';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -936,6 +936,7 @@ async function gateSubmit() {
   SESSION_PIN = a;
   try { sessionStorage.setItem('saidi-pin', a); } catch (e) { /* مش مشكلة */ }
   unlocked = true;
+  setConn('');
   pinHash = await hashPin(a);
   try { localStorage.setItem(PIN_KEY, pinHash); } catch (e) { /* مش مشكلة */ }
   renderSheet();
@@ -1016,8 +1017,31 @@ function setConn(msg) {
     const msgs = chatEl.querySelector('#msgs');
     if (msgs) chatEl.insertBefore(el, msgs); else chatEl.appendChild(el);
   }
-  el.textContent = msg || '';
+  const locked = !!msg && msg.indexOf('مقفولة') !== -1;
+  if (locked) {
+    el.textContent = '';
+    const line1 = document.createElement('div');
+    line1.textContent = '🔒 ' + msg;
+    const line2 = document.createElement('div');
+    line2.textContent = 'اضغط هنا لكتابة الكود';
+    line2.style.cssText = 'margin-top:3px;font-size:12px;font-weight:700;text-decoration:underline';
+    el.appendChild(line1);
+    el.appendChild(line2);
+    el.style.cursor = 'pointer';
+    el.onclick = openMoneyGate;
+  } else {
+    el.textContent = msg || '';
+    el.style.cursor = 'default';
+    el.onclick = null;
+  }
   el.style.display = msg ? 'block' : 'none';
+}
+
+function openMoneyGate() {
+  const room = ROOMS.find((r) => r.id === 'money');
+  if (!room) return;
+  closeChat();
+  openSheet(room);
 }
 
 async function openPeople() {
@@ -1118,6 +1142,7 @@ function openChat(person) {
   chatEl.querySelector('#rec').addEventListener('click', toggleRec);
   wireAttach();
   renderMsgs();
+  if (person.room === 'money' && !unlocked) setConn('غرفة الحسابات مقفولة — افتحها بالكود الأول');
   serverPull(person);
 }
 
