@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v97*/
+/*BUILD=v98*/
 (function(){try{
-  var B='v97';
+  var B='v98';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -155,6 +155,7 @@
   .gate { display: grid; gap: 8px; }
   .gate p { margin: 0; font-size: 13px; line-height: 1.6; color: #cfe0f6; }
   .gate .hint2 { font-size: 11.5px; line-height: 1.5; color: #8a7358; }
+  .gate p { color: #3a2f24 !important; }
   .pin {
     width: 100%; min-height: 46px; border: 0; border-radius: 12px;
     background: #16243a; color: #eaf3ff; text-align: center;
@@ -1027,6 +1028,7 @@ function openMoneyGate() {
   const room = ROOMS.find((r) => r.id === 'money');
   if (!room) return;
   closeChat();
+  try { openTop(); } catch (e) {}
   openSheet(room);
 }
 
