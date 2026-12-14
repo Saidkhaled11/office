@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v93*/
+/*BUILD=v94*/
 (function(){try{
-  var B='v93';
+  var B='v94';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -192,11 +192,12 @@
   .msgbtn { position: fixed; bottom: calc(102px + env(safe-area-inset-bottom)); left: 12px; z-index: 6; }
   #rooms {
     position: fixed; top: calc(58px + env(safe-area-inset-top)); right: 0; left: 0; z-index: 7;
-    display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 4px 12px 8px;
+    display: flex; flex-wrap: wrap; gap: 5px; overflow: visible; padding: 4px 12px 8px;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
-  #rooms button { flex: 0 0 auto; }
+  #rooms button { flex: 0 0 auto; padding: 5px 10px; font-size: 11.5px; }
   #scene:not([hidden]) #sceneSign { display: none !important; }
+  #scene:not([hidden]) #meFrame { top: 24% !important; }
   #rooms::-webkit-scrollbar { display: none; }
   #rooms button {
     flex: 0 0 auto; min-height: 31px; padding: 0 11px; border-radius: 999px;
