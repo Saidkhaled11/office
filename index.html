@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b1524">
 <title>الشغل</title>
 <script>
-/*BUILD=v90*/
+/*BUILD=v91*/
 (function(){try{
-  var B='v90';
+  var B='v91';
   var go=function(){
     fetch(location.pathname+'?probe='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=/BUILD=([A-Za-z0-9_.-]+)/.exec(t);
@@ -1050,11 +1050,12 @@ async function openPeople() {
     let last = null;
     try {
       const r = await fetch(`${API}/api/messages?room=${roomKeyOf(p)}&since=0&pin=${encodeURIComponent(SESSION_PIN)}`, { cache: 'no-store' });
+      if (r.status === 403) throw { locked: true };
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       const list = j.messages || [];
       if (list.length) last = list[list.length - 1];
-    } catch (e) { failed = true; }
+    } catch (e) { if (!(e && e.locked)) failed = true; }
     const local = (THREADS[p.name] || []);
     const localLast = local.length ? { text: local[local.length - 1].text, ts: 0 } : null;
     const prev = chatEl.querySelector(`[data-prev="${p.name}"]`);
@@ -1144,6 +1145,7 @@ async function serverPull(person) {
   const since = LAST[person.name] || 0;
   try {
     const r = await fetch(`${API}/api/messages?room=${room}&since=${since}&pin=${encodeURIComponent(SESSION_PIN)}`, { cache: 'no-store' });
+    if (r.status === 403) { setConn(''); return; }
     if (!r.ok) throw new Error('http ' + r.status);
     const j = await r.json();
     setConn('');
